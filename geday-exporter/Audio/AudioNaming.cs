@@ -55,4 +55,15 @@ internal static class AudioNaming
         }
         return entries;
     }
+    /// <summary>File-system-safe form of a name (invalid chars to underscore, length-capped).</summary>
+    public static string Sanitize(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = name.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+            if (Array.IndexOf(invalid, chars[i]) >= 0)
+                chars[i] = '_';
+        var s = new string(chars).Trim();
+        return s.Length == 0 ? "_" : s.Length > 200 ? s[..200] : s;
+    }
 }

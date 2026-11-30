@@ -114,7 +114,10 @@ internal static class ExportPipeline
             var decoded = await WwiseAudio.DecodeWwiseMediaAsync(q.AudioMedia, outDir, cts.Token);
             (audioOk, audioFail) = (decoded.Ok, decoded.Failed);
             if (o.AudioNames && decoded.Outputs.Count > 0 && !cts.IsCancellationRequested)
+            {
                 await AudioEventNames.WriteAsync(provider, decoded.Outputs, outDir, cts.Token);
+                await AudioMediaNames.WriteAsync(provider, decoded.Outputs, outDir, cts.Token);
+            }
         }
 
         reporter.ClearStatusLine();

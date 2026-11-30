@@ -61,4 +61,12 @@ public class AudioNamingTests
             new Dictionary<uint, string> { [1] = "1.wav" });
         Assert.Equal(new[] { "Play_X_PLYR.wav", "Play_X_SQUD.wav" }, plan.Select(p => p.RelativeTarget));
     }
+    [Fact]
+    public void Media_name_sanitize_strips_unsafe_characters()
+    {
+        Assert.Equal("EFF_Charlie2_MantleOver_Injured_09", AudioNaming.Sanitize("EFF_Charlie2_MantleOver_Injured_09"));
+        Assert.DoesNotContain('/', AudioNaming.Sanitize("a/b\\c"));
+        Assert.Equal("_", AudioNaming.Sanitize("  "));
+        Assert.Equal(new string('x', 200), AudioNaming.Sanitize(new string('x', 500)));
+    }
 }

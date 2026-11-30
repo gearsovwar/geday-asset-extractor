@@ -147,7 +147,7 @@ internal static class AudioEventNames
 
     // Hard links cost no disk space and need no special rights on NTFS or ext4.
     // Different volumes, FAT/exFAT, or network shares fail and fall back to a copy.
-    private static bool TryHardLink(string existing, string link)
+    internal static bool TryHardLink(string existing, string link)
     {
         try
         {

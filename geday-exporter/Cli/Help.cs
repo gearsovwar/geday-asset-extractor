@@ -35,7 +35,7 @@ internal static class Help
               --nanite <mode>         only (default): full-detail Nanite mesh, regular LOD0 if none
                                       off: regular LODs only (smaller, game fallback detail)
                                       first / last: both, Nanite as the main file or as _Nanite
-              --no-audio-names        Skip the AudioByEvent folder (event-named copies of the audio)
+              --no-audio-names        Skip AudioByEvent/AudioByMedia folders (named copies of the audio)
 
             Comparing builds:
               --snapshot <file>       Record every file's size and hash (fast; reads the .utoc tables)

@@ -12,7 +12,8 @@ An unofficial tool for exporting textures, meshes, audio and maps from your own 
 ## Features
 
 - **Textures and materials** to PNG, **meshes** to textured glTF 2.0 (`.glb`, full-detail Nanite geometry where the mesh has it), **Wwise audio** to
-  `.wav` (via vgmstream) with an extra copy named after each game event (`Play_Gnasher_Fire_PLYR.wav`),
+  `.wav` (via vgmstream) with extra copies named after each game event (`Play_Gnasher_Fire_PLYR.wav`)
+  and each media file's real audio name (`AudioByMedia/…`, with `audio_media.csv` as the index),
   and **maps** or any package as raw `.uasset`/`.umap`
 - **Verify mappings** before a long run: parses known assets from this build and tells you
   whether your `Mappings.usmap` matches
