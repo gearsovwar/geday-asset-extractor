@@ -1,0 +1,1 @@
+three.js r187 (0.187.0) from npm, MIT — see LICENSE. Only the files the viewer imports are vendored.

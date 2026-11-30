@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Offline only: scripts from this folder, media from the mapped asset hosts. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'sha256-Qvtpj9dqbDfT3CyUqh/xkOt4IWsXO+QZHOTOi7vn2Mo='; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: data: blob:; worker-src 'self' blob:">
+  <title>E-Day preview</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body data-mode="empty" data-compact="false">
+
+  <!-- empty / loading / error -->
+  <section id="empty" class="pane center">
+    <div class="hint" id="emptyText">Exports appear here as they land</div>
+  </section>
+  <section id="loading" class="pane center">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="hint" id="loadingText">Loading…</div>
+  </section>
+  <section id="error" class="pane center">
+    <div class="badge error">!</div>
+    <div class="hint" id="errorText"></div>
+  </section>
+
+  <!-- non-previewable file -->
+  <section id="file" class="pane center">
+    <div class="badge" id="fileExt">FILE</div>
+    <div class="name" id="fileName"></div>
+    <div class="hint" id="fileInfo"></div>
+  </section>
+
+  <!-- image -->
+  <section id="image" class="pane">
+    <div class="stage checker" id="imageStage"><canvas id="imageCanvas"></canvas></div>
+    <div class="toolbar">
+      <div class="seg" id="channels" role="group" aria-label="Channels">
+        <button data-ch="rgba" class="on" title="Color + alpha">RGBA</button>
+        <button data-ch="rgb" title="Color, ignore alpha">RGB</button>
+        <button data-ch="r" title="Red channel">R</button>
+        <button data-ch="g" title="Green channel">G</button>
+        <button data-ch="b" title="Blue channel">B</button>
+        <button data-ch="a" title="Alpha channel">A</button>
+      </div>
+      <button id="imageFit" title="Fit (double-click)">Fit</button>
+      <button id="image100" title="Actual size">1:1</button>
+    </div>
+  </section>
+
+  <!-- audio -->
+  <section id="audio" class="pane">
+    <div class="audio-wrap">
+      <canvas id="wave" aria-label="Waveform — click to seek"></canvas>
+      <div class="transport">
+        <button id="play" class="primary round" title="Play / pause (Space)" aria-label="Play">▶</button>
+        <span class="time" id="time">0:00.0 / 0:00.0</span>
+        <button id="loop" title="Loop">Loop</button>
+        <label class="vol" title="Volume">Vol <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+      </div>
+    </div>
+    <audio id="player" preload="auto"></audio>
+  </section>
+
+  <!-- 3D model -->
+  <section id="model" class="pane">
+    <canvas id="gl"></canvas>
+    <div class="toolbar">
+      <button id="mFrame" title="Frame model (F)">Frame</button>
+      <button id="mWire" title="Wireframe (W)">Wire</button>
+      <button id="mSkel" title="Show skeleton (S)">Bones</button>
+      <button id="mGrid" class="on" title="Ground grid (G)">Grid</button>
+      <button id="mSpin" title="Auto-rotate (R)">Spin</button>
+    </div>
+    <div class="anim" id="anim" hidden>
+      <button id="aPlay" class="primary round" title="Play / pause (Space)" aria-label="Play">▶</button>
+      <select id="aClip" title="Animation"></select>
+      <input id="aTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Animation time">
+      <span class="time" id="aLabel">0.00s</span>
+      <select id="aSpeed" title="Speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+    </div>
+    <div class="stats" id="mStats"></div>
+  </section>
+
+  <footer class="caption">
+    <span class="name" id="capName"></span>
+    <span class="hint" id="capInfo"></span>
+  </footer>
+
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

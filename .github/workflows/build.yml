@@ -1,0 +1,83 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to attach the zip to a GitHub release on tags
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # CUE4Parse's optional C++ natives (ACL animation decoding) aren't used by the exporter.
+  CUE4PARSE_SKIP_NATIVE: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Unit tests
+        run: dotnet test geday-exporter.Tests/geday-exporter.Tests.csproj -c Release
+
+      - name: Publish GUI + exporter (self-contained, win-x64)
+        shell: pwsh
+        run: |
+          $vp = if ('${{ steps.ver.outputs.version }}') { "-p:Version=${{ steps.ver.outputs.version }}" } else { '' }
+          dotnet publish geday-exporter/geday-exporter.csproj -c Release -r win-x64 --self-contained -o publish $vp
+          dotnet publish geday-gui/geday-gui.csproj         -c Release -r win-x64 --self-contained -o publish $vp
+
+      - name: Bundle vgmstream (audio decoding)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/vgmstream/vgmstream/releases/latest/download/vgmstream-win64.zip -OutFile vgm.zip
+          Expand-Archive vgm.zip -DestinationPath publish/vgmstream
+          if (-not (Test-Path publish/vgmstream/vgmstream-cli.exe)) { throw "vgmstream-cli.exe missing from the archive" }
+
+      - name: Docs into the package
+        shell: pwsh
+        run: Copy-Item README.md, THIRD_PARTY_NOTICES.md, CHANGELOG.md -Destination publish
+
+      - name: Smoke test the exporter
+        shell: pwsh
+        run: |
+          ./publish/geday-exporter.exe --help
+          if ($LASTEXITCODE -ne 0) { throw "--help failed" }
+          ./publish/geday-exporter.exe --game does-not-exist
+          if ($LASTEXITCODE -ne 2) { throw "expected usage exit code 2, got $LASTEXITCODE" }
+          $global:LASTEXITCODE = 0
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $name = if ('${{ steps.ver.outputs.version }}') { "EDay-Extractor-${{ steps.ver.outputs.version }}-win-x64.zip" } else { "EDay-Extractor-dev-win-x64.zip" }
+          Compress-Archive -Path publish/* -DestinationPath $name
+          "ZIP=$name" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EDay-Extractor-win-x64
+          path: ${{ env.ZIP }}
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP }}
+          generate_release_notes: true

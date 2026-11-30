@@ -1,0 +1,10 @@
+# build artifacts
+**/bin/
+**/obj/
+publish/
+*.user
+
+# local caches / outputs
+.cache/
+out/
+*.log

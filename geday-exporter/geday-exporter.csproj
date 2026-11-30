@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>GedayExporter</RootNamespace>
+    <AssemblyName>geday-exporter</AssemblyName>
+    <Product>E-Day Asset Exporter</Product>
+    <Description>Unofficial asset exporter for the Gears of War: E-Day beta (CLI)</Description>
+  </PropertyGroup>
+
+  <!-- Built from source instead of prebuilt DLLs in lib/, so anyone who clones the repo can
+       build it. CUE4Parse-src is a fork of FabianFG/CUE4Parse carrying E-Day patches. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CUE4Parse-src\CUE4Parse\CUE4Parse.csproj" />
+    <ProjectReference Include="..\CUE4Parse-src\CUE4Parse-Conversion\CUE4Parse-Conversion.csproj" />
+  </ItemGroup>
+
+  <!-- Code shared with the GUI (thumbnail naming, build snapshots + diff), so the two never disagree. -->
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <!-- Newtonsoft.Json, Serilog and Serilog.Sinks.Console come in through CUE4Parse. -->
+  <ItemGroup>
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+</Project>

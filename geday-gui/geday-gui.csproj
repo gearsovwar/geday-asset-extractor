@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>GedayGui</RootNamespace>
+    <AssemblyName>geday-gui</AssemblyName>
+
+    <!-- Version lives in ../Directory.Build.props; the title bar and About page read it
+         from the assembly, so it can never drift again. -->
+    <Product>E-Day Asset Extractor</Product>
+    <Description>Unofficial asset extractor GUI for the Gears of War: E-Day beta</Description>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <!-- Multi-file self-contained publish, NOT single-file: packed 116MB single-file
+         binaries trip generic AV heuristics (Zillya/Bkav flagged the GUI). Plain exe +
+         visible runtime DLLs is what the exporter already ships and nobody flags. -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <!-- allow cross-building the Windows GUI from Linux CI/dev boxes -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- WFO5001: Application.SetColorMode is still flagged experimental; we opt in on purpose. -->
+    <NoWarn>$(NoWarn);WFO5001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="app.ico" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <!-- Preview pane: WebView2 hosts the offline viewer page (three.js vendored, MIT). The
+       Evergreen runtime ships with Windows 11 / current Windows 10; without it the app falls
+       back to a basic picture preview. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <Content Include="Preview\viewer\**\*" Link="viewer\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Code shared with the exporter (thumbnail naming, build snapshots + diff), so the two never disagree. -->
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>
