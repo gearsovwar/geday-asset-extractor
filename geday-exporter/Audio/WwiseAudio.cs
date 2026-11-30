@@ -113,7 +113,7 @@ internal static class WwiseAudio
                         }
                         else
                         {
-                            File.WriteAllBytes(wemPath, bytes);
+                            File.WriteAllBytes(wemPath, TrimTrailingGarbage(bytes));
                             if (vgm is null)
                             {
                                 Interlocked.Increment(ref ok);
@@ -176,6 +176,57 @@ internal static class WwiseAudio
 
         Log.Information("Audio done: {Ok} converted, {Failed} failed", ok, failed);
         return new DecodeResult(ok, failed, outputs);
+    }
+
+    /// <summary>
+    /// IoStore sometimes appends unrelated bytes after an otherwise valid RIFF stream
+    /// (block coalescing leftovers). vgmstream refuses such files as "broken .wem (bad
+    /// extract?)". When valid chunks stop short of the end of the payload, trim to the
+    /// last complete chunk and fix the RIFF size field; files that fit their chunks are
+    /// returned untouched.
+    /// </summary>
+    internal static byte[] TrimTrailingGarbage(byte[] bytes)
+    {
+        if (bytes.Length < 16) return bytes;
+        var isRifx = bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'X';
+        if (!((bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F') || isRifx))
+            return bytes;
+
+        // IoStore pads the container to block boundaries, so the payload can be LONGER
+        // than the RIFF stream it holds. vgmstream accepts trailing padding but not
+        // trailing garbage: the RIFF size field says where the stream really ends.
+        long declared = 8 + (isRifx
+            ? (uint)((bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7])
+            : BitConverter.ToUInt32(bytes, 4));
+
+        if (declared > bytes.Length)
+        {
+            // The header lies upward (coalesced-block leftovers after the stream). Fall
+            // back to walking valid chunks and cut where a real chunk stops short.
+            declared = 12;
+            for (var p = 12L; p + 8 <= bytes.Length; p = declared)
+            {
+                var tagOk = true;
+                for (var i = 0; i < 4; i++)
+                {
+                    var c = bytes[p + i];
+                    if (c is not ((>= (byte)'A' and <= (byte)'Z') or (>= (byte)'a' and <= (byte)'z')
+                            or (>= (byte)'0' and <= (byte)'9') or (byte)' '))
+                    { tagOk = false; break; }
+                }
+                if (!tagOk) break;
+
+                var size = isRifx
+                    ? (uint)((bytes[p + 4] << 24) | (bytes[p + 5] << 16) | (bytes[p + 6] << 8) | bytes[p + 7])
+                    : BitConverter.ToUInt32(bytes, (int)p + 4);
+                var next = p + 8 + (long)size + (size & 1);
+                if (next > bytes.Length) break;
+                declared = next;
+            }
+        }
+
+        if (declared >= bytes.Length || declared <= 12) return bytes;
+        return bytes[..(int)declared]; // RIFF size field stays truthful at this length
     }
 
     /// <summary>

@@ -53,6 +53,11 @@
   references, so the event map alone resolves nothing; this names every exported media file by
   its real in-game audio name. Colliding names get a `_2`, `_3`, … suffix; unnamed media keep
   their numeric ID. Same hard links and the same `--no-audio-names` switch.
+- The download bundle now actually ships the `vgmstream/` folder it has always claimed —
+  audio decodes to playable `.wav` instead of stopping at `.wem` on fresh installs.
+- Fixed media that vgmstream rejected as `broken .wem (bad extract?)`: IoStore pads some
+  containers past the end of the RIFF stream inside, and those extra bytes were written out.
+  The payload is now trimmed to the RIFF's declared size before conversion.
 
 ### Mappings
 - The exporter finds `Mappings_<build>.usmap` on its own: `GEDAY_MAPPINGS`, then the game folder,
