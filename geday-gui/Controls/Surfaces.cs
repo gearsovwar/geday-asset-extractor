@@ -213,29 +213,12 @@ internal sealed class HeaderBar : Panel, IThemed
         var g = e.Graphics;
         g.Clear(BackColor);
 
-        // App mark: crimson tile with a down-into-tray "extract" glyph.
+        // App mark: red cog emblem.
         int s = ThemeManager.Scale(this, 34);
-        var tile = new Rectangle(0, (Height - s) / 2, s, s);
-        ThemeManager.FillRound(g, tile, ThemeManager.Scale(this, 8), p.Accent);
-        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using (var pen = new Pen(p.OnAccent, Math.Max(2f, s / 13f))
-               { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round,
-                 LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
-        {
-            float cx = tile.X + s / 2f, top = tile.Y + s * 0.22f, tip = tile.Y + s * 0.58f;
-            g.DrawLine(pen, cx, top, cx, tip);
-            g.DrawLines(pen, new[] { new PointF(cx - s * 0.16f, tip - s * 0.15f), new PointF(cx, tip), new PointF(cx + s * 0.16f, tip - s * 0.15f) });
-            g.DrawLines(pen, new[]
-            {
-                new PointF(tile.X + s * 0.24f, tile.Y + s * 0.62f),
-                new PointF(tile.X + s * 0.24f, tile.Y + s * 0.76f),
-                new PointF(tile.X + s * 0.76f, tile.Y + s * 0.76f),
-                new PointF(tile.X + s * 0.76f, tile.Y + s * 0.62f),
-            });
-        }
-        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
+        var mark = new Rectangle(0, (Height - s) / 2, s, s);
+        DrawCog(g, mark, p.Accent, BackColor);
 
-        int x = tile.Right + ThemeManager.Scale(this, 12);
+        int x = mark.Right + ThemeManager.Scale(this, 12);
         var titleSize = TextRenderer.MeasureText(AppInfo.Name, ThemeManager.AppTitle);
         int blockH = titleSize.Height + ThemeManager.Scale(this, 16);
         int y = (Height - blockH) / 2;
@@ -243,4 +226,37 @@ internal sealed class HeaderBar : Panel, IThemed
         TextRenderer.DrawText(g, $"v{AppInfo.Version} · unofficial · Gears of War: E-Day beta",
             ThemeManager.Small, new Point(x + 1, y + titleSize.Height - ThemeManager.Scale(this, 2)), p.TextMuted, TextFormatFlags.NoPrefix);
     }
+
+    /// <summary>6-tooth cog ring with hex hub — same geometry as the embedded app icon.</summary>
+    internal static void DrawCog(Graphics g, Rectangle b, Color cog, Color bg)
+    {
+        var mode = g.SmoothingMode;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        float cx = b.X + b.Width / 2f, cy = b.Y + b.Height / 2f, R = Math.Min(b.Width, b.Height) / 2f;
+        using (var brush = new SolidBrush(cog))
+        using (var back = new SolidBrush(bg))
+        {
+            const int teeth = 6;
+            for (int i = 0; i < teeth; i++)
+            {
+                double ang = 2 * Math.PI * i / teeth - Math.PI / 2, half = Math.PI / teeth * 0.62;
+                g.FillPolygon(brush, new[]
+                {
+                    Polar(cx, cy, R * 0.70f, (float)(ang - half)),
+                    Polar(cx, cy, R * 0.95f, (float)(ang - half * 0.55)),
+                    Polar(cx, cy, R * 0.95f, (float)(ang + half * 0.55)),
+                    Polar(cx, cy, R * 0.70f, (float)(ang + half)),
+                });
+            }
+            g.FillEllipse(brush, cx - R * 0.82f, cy - R * 0.82f, R * 1.64f, R * 1.64f);
+            g.FillEllipse(back, cx - R * 0.62f, cy - R * 0.62f, R * 1.24f, R * 1.24f);
+            var hex = new PointF[6];
+            for (int k = 0; k < 6; k++) hex[k] = Polar(cx, cy, R * 0.30f, (float)(Math.PI / 3 * k));
+            g.FillPolygon(brush, hex);
+            g.FillEllipse(back, cx - R * 0.135f, cy - R * 0.135f, R * 0.27f, R * 0.27f);
+        }
+        g.SmoothingMode = mode;
+    }
+
+    private static PointF Polar(float cx, float cy, float r, float a) => new(cx + r * MathF.Cos(a), cy + r * MathF.Sin(a));
 }

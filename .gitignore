@@ -1,10 +1,31 @@
-# build artifacts
-**/bin/
-**/obj/
+# Build output
+bin/
+obj/
 publish/
+artifacts/
 *.user
+*.suo
+.vs/
+.idea/
+*.DotSettings.user
 
-# local caches / outputs
-.cache/
-out/
-*.log
+# CUE4Parse native build
+CUE4Parse-src/CUE4Parse-Natives/builddir/
+CUE4Parse-src/CUE4Parse-Natives/bin/
+
+# Old prebuilt references (the exporter now builds CUE4Parse from source)
+geday-exporter/lib/
+
+# Native compression libraries are downloaded at runtime (Oodle, zlib-ng) and must
+# not be committed — Oodle in particular is not redistributable.
+*.so
+oodle-data-shared.dll
+oo2core_*_win64.dll
+zlib-ng2.dll
+
+# Local game data / mappings never belong in the repo
+*.usmap
+*.jmap
+*.utoc
+*.ucas
+*.pak

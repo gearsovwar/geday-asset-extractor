@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>GedayExporter</RootNamespace>
     <AssemblyName>geday-exporter</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>E-Day Asset Exporter</Product>
     <Description>Unofficial asset exporter for the Gears of War: E-Day beta (CLI)</Description>
   </PropertyGroup>
