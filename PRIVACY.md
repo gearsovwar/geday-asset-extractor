@@ -5,8 +5,6 @@
 - The tool makes no network connections.
 - Our code contains no HTTP client, no sockets, no DNS calls.
 - Works with no internet connection; tested that way.
-- If a native library is missing: export fails with a message naming the DLL to place
-  next to the app. Nothing is downloaded.
 
 ## Data on disk
 
