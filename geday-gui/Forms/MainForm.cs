@@ -66,12 +66,13 @@ internal sealed class MainForm : ThemedForm
         KeyPreview = true;
         TrySetIcon(this);
 
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = Padding.Empty };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Margin = Padding.Empty };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         Controls.Add(root);
 
         root.Controls.Add(BuildHeader(), 0, 0);
@@ -94,6 +95,16 @@ internal sealed class MainForm : ThemedForm
 
         root.Controls.Add(BuildRunCard(), 0, 2);
         root.Controls.Add(BuildOutputArea(), 0, 3);
+
+        // Signature line: small, right-aligned, can't be missed when you want it.
+        var footer = new MutedLabel("made by gearsovwar")
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = false,
+            TextAlign = ContentAlignment.MiddleRight,
+            Margin = new Padding(0, 2, 0, 0),
+        };
+        root.Controls.Add(footer, 0, 4);
 
         ResumeLayout(false);
         PerformLayout();
