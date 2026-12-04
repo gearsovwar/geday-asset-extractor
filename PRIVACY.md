@@ -1,19 +1,33 @@
-# Privacy — GoWEDay Asset Toolchain
+# Privacy
 
-**The tool is fully offline. It opens no network connections of its own, for any reason.**
+## Network
 
-## What this means concretely
-- No analytics, no telemetry, no update checks, no "phone home" of any kind.
-- No accounts, no sign-in, no unique identifiers, no crash reporting from our code.
-- Our code contains no HTTP client, no sockets, no DNS lookups — verified by an automated build test (`OfflineGuardTests`).
-- The vendored parser library normally carries silent GitHub-URL download fallbacks (oodle / zlib-ng / unluac native libraries). In our fork these are **hard-disabled**: if a library is ever missing you get a console warning and a failing export — never a surprise download or an outbound connection. If you do hit that, place the named DLL next to the app (the tool tells you which one).
+- The tool makes no network connections.
+- Our code contains no HTTP client, no sockets, no DNS calls.
+- Works with no internet connection; tested that way.
+- If a native library is missing: export fails with a message naming the DLL to place
+  next to the app. Nothing is downloaded.
 
-## What stays on your machine
-- Your game folder path and mappings path — stored in the app's settings file (`%AppData%\geday\settings.json`) and never transmitted anywhere.
-- Anything you export (meshes, audio, textures) — written only to the output folder you choose.
+## Data on disk
 
-## The one component we don't control
-The preview pane renders through **WebView2**, the Microsoft Edge runtime that ships with Windows. It is a separate OS component from Microsoft with its own privacy policy and telemetry behavior, and this tool does not send, receive, or influence any traffic through it — the page it displays is 100% local files (`viewer/`), vendored offline, with no remote references.
+- No accounts, no telemetry, no analytics, no update checks, no identifiers, no crash reporting.
+- Game folder path and mappings path: stored in `%AppData%\geday\settings.json`.
+- Exports: written only to the selected output folder.
 
-## Network requirement
-None. The tool works correctly with no internet connection at all, and is tested that way.
+## WebView2
+
+- The preview pane renders through WebView2, a Microsoft OS component with its own privacy policy.
+- The viewer page is 100% local files bundled in the app; no remote references.
+- This tool sends, receives, or influences nothing through WebView2.
+
+## Bundled DLLs
+
+- `geday-exporter.*`, `geday-gui.*` — tool code.
+- `coreclr`, `hostfxr`, `hostpolicy`, `clrjit`, `System.*`, `Microsoft.*` (majority of files) — self-contained .NET 10 runtime, no installer required. Includes standard parts the tool does not call.
+- `CUE4Parse.dll`, `CUE4Parse-Conversion.dll`, `GenericReader`, `FixedMathSharp`, `OffiUtils`, `LZMA-SDK`/`SevenZip`, `K4os.*`, `SubstreamSharp`, `ZstdSharp.Port`, `Zlib-ng.NET`, `Oodle.NET`, `OodleSharp`, `Infrablack.UE4Config`, `Blake3`, `System.IO.Hashing`, `BouncyCastle.Cryptography` — pak/asset parsing, AES decryption, decompression (LZ4, zlib, zstd, oodle, LZMA), hashing and cache keys.
+- `AssetRipper.TextureDecoder` — UE texture formats to pixel data.
+- `Fmod5Sharp`, `NAudio.Core`, `OggVorbisEncoder`, `VGAudio` — FMOD audio banks, Vorbis encode.
+- `SharpGLTF.Core/.Runtime/.Toolkit` — GLB writing; `SixLabors.ImageSharp` — PNG/JPG encoding; `SkiaSharp` + `libSkiaSharp` — image drawing (landscape heightmaps, GUI thumbnails).
+- `Newtonsoft.Json` — snapshots, build diffs, settings; `Serilog*` — `export.log` and console output.
+- `Microsoft.Web.WebView2.Core`, `Microsoft.Web.WebView2.WinForms` — preview pane bindings.
+- `vgmstream/` — audio decoder for Wwise `.wem` media.
