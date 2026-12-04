@@ -10,7 +10,8 @@ internal static class Logging
         // Console gets milestones + warnings only; the per-file "Writing x.png" chatter
         // stays exclusively in export.log so the console/GUI feed stays readable.
         var logConfig = new LoggerConfiguration()
-            .MinimumLevel.Information()
+            .MinimumLevel.Is(o.DebugLog ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Information);
+        logConfig = logConfig
             .WriteTo.Logger(lc =>
             {
                 lc.Filter.ByExcluding(e => e.MessageTemplate.Text.StartsWith("Writing {FileName"));

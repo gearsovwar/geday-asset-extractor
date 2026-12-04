@@ -73,6 +73,10 @@ internal sealed class ExporterOptions
     /// into the GUI's cache and must not leave a log there).</summary>
     public bool WriteLogFile => !ReadOnlyMode && !Thumbs;
 
+    /// <summary>--debug: log Debug-level events (e.g. why a material's textures were
+    /// silently skipped during a GLB write) into export.log.</summary>
+    public bool DebugLog { get; private set; }
+
     /// <summary>--images alone: the bounded image pipeline that never probes non-images.</summary>
     /// <summary>(The text export is independent of packages, so "--images --text" still counts.)</summary>
     public bool ImagesOnly => Categories.Count(c => c != "text") == 1 && Has("images");
@@ -151,6 +155,9 @@ internal sealed class ExporterOptions
                 case "--dry-run":
                 case "dryrun":
                     o.DryRun = true;
+                    break;
+                case "--debug":
+                    o.DebugLog = true;
                     break;
                 case "--list-dirs":
                     o.ListDirs = true;

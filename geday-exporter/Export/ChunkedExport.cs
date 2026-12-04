@@ -17,9 +17,12 @@ internal static class ChunkedExport
         // at once. Queuing every object for the whole run is what caused the OOM.
         const int chunk = 128;
         int doneBase = 0, totalBase = imgFiles.Count;
-        var chunkProgress = new Progress<ExportProgress>(p =>
-            ((IProgress<ExportProgress>)progress).Report(new ExportProgress(doneBase + p.Completed,
-                totalBase, p.LastResult)));
+        // Progress callbacks fire asynchronously on a thread-pool thread AFTER the
+        // handler is posted. If the handler re-reads doneBase it can observe the
+        // NEXT chunk's value while reporting the CURRENT chunk's results — that
+        // double-counts finished work and the bar sails past 100% (live repro:
+        // "8810 of 6678"). Snapshot doneBase per chunk so each chunk reports off
+        // its own starting line; stale-but-never-over counts beat racing ones.
         // Let the GUI know the real total before the first chunk loads.
         ((IProgress<ExportProgress>)progress).Report(new ExportProgress(0, totalBase, null));
         for (int i = 0; i < imgFiles.Count; i += chunk)
@@ -42,6 +45,10 @@ internal static class ChunkedExport
                 else
                     totalBase--;
             }
+            int baseAtStart = doneBase;
+            var chunkProgress = new Progress<ExportProgress>(p =>
+                ((IProgress<ExportProgress>)progress).Report(new ExportProgress(baseAtStart + p.Completed,
+                    totalBase, p.LastResult)));
             var chunkResults = await chunkSession.RunAsync(outDir, options, chunkProgress, cts.Token);
             results.AddRange(chunkResults);
             doneBase += chunkResults.Count;
@@ -81,9 +88,10 @@ internal static class ChunkedExport
                 Log.Information("Reading chunks: {Done}/{Total} ({Pct:F1}%) — {Written} written",
                     n, runTotal, 100.0 * n / Math.Max(1, runTotal), doneBase);
         }
-        var chunkProgress = new Progress<ExportProgress>(p =>
-            ((IProgress<ExportProgress>)progress).Report(new ExportProgress(
-                doneBase + p.Completed, totalBase, p.LastResult)));
+        // See RunImagesAsync: the per-chunk progress handler snapshots doneBase at
+        // chunk start (created inside the loop below) instead of re-reading the
+        // shared counter when the callback lands — that race is what pushed the
+        // GUI bar past 100% ("8810 of 6678") during full-texture mesh runs.
         ((IProgress<ExportProgress>)progress).Report(new ExportProgress(0, totalBase, null));
 
         // The load phase used to be strictly serial: one package decompressing
@@ -192,6 +200,10 @@ internal static class ChunkedExport
             var chunkSession = new ExportSession { MaxDegreeOfParallelism = parallelism };
             foreach (var o in matched) chunkSession.Add(o);
 
+            int baseAtStart = doneBase;
+            var chunkProgress = new Progress<ExportProgress>(p =>
+                ((IProgress<ExportProgress>)progress).Report(new ExportProgress(
+                    baseAtStart + p.Completed, totalBase, p.LastResult)));
             var chunkResults = await chunkSession.RunAsync(outDir, options, chunkProgress, cts.Token);
             results.AddRange(chunkResults);
             doneBase += chunkResults.Count;

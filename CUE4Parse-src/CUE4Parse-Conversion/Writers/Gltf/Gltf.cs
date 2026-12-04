@@ -202,11 +202,20 @@ public class Gltf
         if (tex is not UTexture2D tex2d)
             return;
 
-        var mip = _maxTextureSize > 0 ? tex2d.GetMipIndexByMaxSize(_maxTextureSize) : -1;
+        // Full-size (maxSize=0) must go through GetMipIndexByMaxSize too: this game's
+        // textures are Virtual Textures whose mips live in tile data, not in
+        // PlatformData.Mips — GetFirstMipIndex() (the old Full path) always said
+        // "no valid mip" and every GLB came out untextured. int.MaxValue selects the
+        // largest mip on both the VT branch (returns tile mip 0) and the normal one.
+        var mip = tex2d.GetMipIndexByMaxSize(_maxTextureSize > 0 ? _maxTextureSize : int.MaxValue);
         if (mip < 0)
             mip = tex2d.GetFirstMipIndex();
         if (mip < 0)
+        {
+            Serilog.Log.Debug("glTF attach miss: no valid mip for {Tex} (maxSize={Max})",
+                tex2d.Name, _maxTextureSize);
             return;
+        }
         string? key = null;
         try { key = $"{tex2d.GetPathName()}@{mip}"; } catch { /* unnamed texture: just don't cache */ }
 
@@ -215,7 +224,11 @@ public class Gltf
             var decoded = tex2d.DecodeMip(mip, ETexturePlatform.DesktopMobile);
             png = decoded?.Encode(ETextureFormat.Png, false, out _);
             if (png is not { Length: > 0 })
+            {
+                Serilog.Log.Debug("glTF attach miss: decode/encode null for {Tex} mip {Mip} (maxSize={Max})",
+                    tex2d.Name, mip, _maxTextureSize);
                 return;
+            }
 
             if (key != null)
             {
