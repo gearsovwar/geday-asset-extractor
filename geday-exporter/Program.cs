@@ -87,6 +87,7 @@ internal static class Program
         else if (o.DumpMeta) Dumps.DumpMeta(provider, o);
         else if (o.DumpJson) await Dumps.DumpJsonAsync(provider, o);
         else if (o.Manifest) Manifests.WritePathManifest(provider, o);
+        else if (o.DialogMap) await Audio.DialogCharacters.MapCsvAsync(provider, o.OutDir, CancellationToken.None);
         else await ExportPipeline.RunAsync(provider, o);
     }
 }

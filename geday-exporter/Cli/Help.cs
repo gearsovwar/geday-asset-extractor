@@ -54,6 +54,7 @@ internal static class Help
               --dump-json             Dump each package's parsed properties as JSON
               --dump-meta             Dump IoStore export metadata to meta.json
               --dry-run               Count what would be exported, write nothing
+              --dialog-map              Map character/bucket/role to media IDs (dialogue_map.csv)
 
             Environment:
               GEDAY_PARALLEL          Decode threads (default min(4, cores))

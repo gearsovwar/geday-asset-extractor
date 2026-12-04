@@ -15,21 +15,22 @@ internal static class AudioMediaNames
 {
     public const string FolderName = "AudioByMedia";
 
-    public static async Task WriteAsync(
+    public static async Task<Dictionary<uint, string>> WriteAsync(
         DefaultFileProvider provider, IReadOnlyDictionary<string, string> decoded, string outDir, CancellationToken ct)
     {
         var mediaFiles = new Dictionary<uint, string>();
         foreach (var (gamePath, written) in decoded)
             if (AudioNaming.TryParseMediaId(gamePath, out var id))
                 mediaFiles[id] = written;
+        var displayName = new Dictionary<uint, string>();
         if (mediaFiles.Count == 0)
-            return;
+            return displayName;
 
         var assets = NameAssets(provider, mediaFiles.Keys);
         if (assets.Count == 0)
         {
             Log.Information("Audio names: no named media assets found; files keep their numeric IDs.");
-            return;
+            return displayName;
         }
 
         Log.Information("Audio names: reading {Count} Wwise media assets for their names", assets.Count);
@@ -47,6 +48,7 @@ internal static class AudioMediaNames
             var baseName = names.TryGetValue(id, out var raw) && !string.IsNullOrWhiteSpace(raw)
                 ? AudioNaming.Sanitize(raw)
                 : id.ToString();
+            displayName[id] = baseName;
             var ext = Path.GetExtension(src);
             var target = baseName + ext;
             for (var n = 2; !used.Add(target); n++)
@@ -94,6 +96,7 @@ internal static class AudioMediaNames
 
         Log.Information("Audio names: {Named} of {Total} files named under {Folder} ({Linked} linked, {Copied} copied, {Failed} failed); index: {Csv}",
             named, mediaFiles.Count, root, linked, copied, failed, csvPath);
+        return displayName;
     }
 
     /// <summary>Maps every exported media ID to the ".uasset" that names it.</summary>

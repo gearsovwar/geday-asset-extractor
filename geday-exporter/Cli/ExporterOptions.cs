@@ -77,6 +77,10 @@ internal sealed class ExporterOptions
     /// silently skipped during a GLB write) into export.log.</summary>
     public bool DebugLog { get; private set; }
 
+    /// <summary>--dialog-map: resolve character/bucket/role → media IDs from the dialogue
+    /// palettes and write dialogue_map.csv (no audio export).</summary>
+    public bool DialogMap { get; private set; }
+
     /// <summary>--images alone: the bounded image pipeline that never probes non-images.</summary>
     /// <summary>(The text export is independent of packages, so "--images --text" still counts.)</summary>
     public bool ImagesOnly => Categories.Count(c => c != "text") == 1 && Has("images");
@@ -155,6 +159,9 @@ internal sealed class ExporterOptions
                 case "--dry-run":
                 case "dryrun":
                     o.DryRun = true;
+                    break;
+                case "--dialog-map":
+                    o.DialogMap = true;
                     break;
                 case "--debug":
                     o.DebugLog = true;

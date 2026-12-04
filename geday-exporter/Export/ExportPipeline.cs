@@ -116,7 +116,9 @@ internal static class ExportPipeline
             if (o.AudioNames && decoded.Outputs.Count > 0 && !cts.IsCancellationRequested)
             {
                 await AudioEventNames.WriteAsync(provider, decoded.Outputs, outDir, cts.Token);
-                await AudioMediaNames.WriteAsync(provider, decoded.Outputs, outDir, cts.Token);
+                var mediaNames = await AudioMediaNames.WriteAsync(provider, decoded.Outputs, outDir, cts.Token);
+                if (!cts.IsCancellationRequested)
+                    await DialogCharacters.WriteAsync(provider, decoded.Outputs, mediaNames, outDir, cts.Token);
             }
         }
 

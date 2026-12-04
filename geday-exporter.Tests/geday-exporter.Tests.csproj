@@ -8,17 +8,20 @@
   </PropertyGroup>
 
   <!-- Only the exporter's dependency-free code is linked in, so the tests build in seconds
-       and never need CUE4Parse, game files or mappings. -->
+       and never need CUE4Parse, game files or mappings. DialogCharacters.Catalog.cs is the
+       pure half of the dialogue organizer and needs only Newtonsoft (managed-only package). -->
   <ItemGroup>
     <Compile Include="..\geday-exporter\Cli\ExporterOptions.cs" Link="Linked\ExporterOptions.cs" />
     <Compile Include="..\geday-exporter\ExitCodes.cs" Link="Linked\ExitCodes.cs" />
     <Compile Include="..\geday-exporter\PathSafety.cs" Link="Linked\PathSafety.cs" />
     <Compile Include="..\geday-exporter\Audio\AudioNaming.cs" Link="Linked\AudioNaming.cs" />
+    <Compile Include="..\geday-exporter\Audio\DialogCharacters.Catalog.cs" Link="Linked\DialogCharacters.Catalog.cs" />
     <Compile Include="..\shared\*.cs" LinkBase="Linked\Shared" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
   </ItemGroup>
