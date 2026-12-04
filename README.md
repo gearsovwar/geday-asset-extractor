@@ -14,6 +14,9 @@ An unofficial tool for exporting textures, meshes, audio and maps from your own 
 - **Textures and materials** to PNG, **meshes** to textured glTF 2.0 (`.glb`, full-detail Nanite geometry where the mesh has it), **Wwise audio** to
   `.wav` (via vgmstream) with extra copies named after each game event (`Play_Gnasher_Fire_PLYR.wav`)
   and each media file's real audio name (`AudioByMedia/…`, with `audio_media.csv` as the index),
+  spoken **dialogue organized by character** (`AudioByCharacter/Baird/_VO_Lines/ACID/BAIRD_ACID_LOUD_GETIN_there_01.wav`
+  — character, scene and what's being said, indexed in `audio_vo_lines.csv`; the event chain per
+  character/bucket/role is in `dialogue_map.csv` via `--dialog-map`),
   and **maps** or any package as raw `.uasset`/`.umap`
 - **Verify mappings** before a long run: parses known assets from this build and tells you
   whether your `Mappings.usmap` matches
@@ -59,6 +62,7 @@ geday-exporter --game "<...>/Paks" --snapshot after.gedaysnap       # after it
 geday-exporter --diff before.gedaysnap after.gedaysnap --out report  # what changed (+ diff.csv)
 geday-exporter --game "<...>/Paks" --out ./new --changed-since before.gedaysnap --textures --meshes
 geday-exporter --game "<...>/Paks" --out ./text --text --lang en
+geday-exporter --game "<...>/Paks" --dialog-map --out ./map   # who speaks what, and which sound files it uses
 geday-exporter --help
 ```
 
@@ -85,6 +89,7 @@ The exporter runs on Windows and Linux. The GUI is Windows-only (WinForms).
 | GUI log (for bug reports) | `%LOCALAPPDATA%\geday-gui\logs\gui.log` |
 | Thumbnail cache | `%LOCALAPPDATA%\geday-gui\cache` (size limit in Settings) |
 | Export log | `export.log` inside each run folder |
+| Dialogue organizer | `AudioByCharacter/` inside any audio run (`_VO_Lines/<character>/<scene>/`, plus `audio_vo_lines.csv` / `dialogue_map.csv`) |
 
 ## Building from source
 
