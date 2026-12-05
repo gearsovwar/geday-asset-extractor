@@ -3,8 +3,9 @@ namespace GedayExporter.Mounting;
 /// <summary>Opens the game's IoStore containers (plus any --mod folders) with CUE4Parse.</summary>
 internal static class GameMount
 {
-    /// <summary>Initializes the native decompressors (downloaded on first use) and mounts
-    /// <paramref name="gameDir"/>. Mappings are attached afterwards by <see cref="Mappings"/>.</summary>
+    /// <summary>Initializes the decompressors (all shipped with the app; nothing is ever
+    /// downloaded) and mounts <paramref name="gameDir"/>. Mappings are attached afterwards by
+    /// <see cref="Mappings"/>.</summary>
     public static async Task<DefaultFileProvider> MountAsync(string gameDir, IReadOnlyList<string> modDirs)
     {
         await ZlibHelper.InitializeAsync();

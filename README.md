@@ -40,8 +40,9 @@ Grab the latest `EDay-Extractor-<version>-win-x64.zip` from **Releases**, unzip 
 `geday-gui.exe`. It's self-contained, so you don't need to install .NET. Keep all the files together:
 the GUI drives `geday-exporter.exe` next to it, and audio decoding uses the bundled `vgmstream` folder.
 
-On first run, the exporter downloads the Oodle and zlib-ng decompression libraries from their public
-GitHub releases. They are not shipped in the zip.
+Nothing is ever downloaded. The zip contains everything needed to read the game containers;
+the decompression libraries (Oodle, zlib-ng) ship with the app and the tool is offline,
+start to finish.
 
 ## Quick start
 

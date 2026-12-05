@@ -14,8 +14,8 @@
 ### Fixes
 - Verification is now tied to the exact install and mappings it checked. Changing either one asks
   you to verify again.
-- The exporter no longer creates `C:\mnt\storage\gearseday\export.log` on every Verify,
-  Browse or folder listing. It no longer has hard-coded default paths.
+- The exporter no longer writes a stray `export.log` to a hard-coded fallback path on
+  every Verify, Browse or folder listing. Default paths are now always taken from settings.
 - A missing or unstartable exporter shows an error instead of leaving the window stuck in
   "running".
 - Unexpected errors show a message and are logged instead of closing the app.

@@ -9,7 +9,7 @@
 ## Data on disk
 
 - No accounts, no telemetry, no analytics, no update checks, no identifiers, no crash reporting.
-- Game folder path and mappings path: stored in `%AppData%\geday\settings.json`.
+- Game folder path and mappings path: stored in `%APPDATA%\geday-gui\settings.json`.
 - Exports: written only to the selected output folder.
 
 ## WebView2

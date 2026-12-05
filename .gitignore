@@ -29,3 +29,6 @@ zlib-ng2.dll
 *.utoc
 *.ucas
 *.pak
+
+# native libs are never committed (users supply or the zip bundles the managed wrappers)
+*.so
