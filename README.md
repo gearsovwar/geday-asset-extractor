@@ -161,3 +161,5 @@ the build number shown after **Verify mappings**.
 ## License
 
 See `LICENSE`. Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
+
+*Parts of this project were written with AI assistance.*
