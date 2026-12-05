@@ -10,7 +10,7 @@ internal static class Compat
     public static void ConfigureApplication(bool dark)
     {
         // Explicit init (not ApplicationConfiguration.Initialize) so we choose
-        // PerMonitorV2 — the window must scale honestly on 125/150/200% displays.
+        // PerMonitorV2, the window must scale honestly on 125/150/200% displays.
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

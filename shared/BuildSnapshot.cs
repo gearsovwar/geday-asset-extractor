@@ -90,7 +90,7 @@ internal sealed class BuildSnapshot
         return Read(fs, headerOnly: false);
     }
 
-    /// <summary>Reads just the header (build, date, count) — for listing saved snapshots
+    /// <summary>Reads just the header (build, date, count), for listing saved snapshots
     /// without loading half a million rows.</summary>
     public static BuildSnapshot ReadHeader(string path)
     {

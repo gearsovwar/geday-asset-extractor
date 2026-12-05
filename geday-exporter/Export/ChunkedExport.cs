@@ -19,7 +19,7 @@ internal static class ChunkedExport
         int doneBase = 0, totalBase = imgFiles.Count;
         // Progress callbacks fire asynchronously on a thread-pool thread AFTER the
         // handler is posted. If the handler re-reads doneBase it can observe the
-        // NEXT chunk's value while reporting the CURRENT chunk's results — that
+        // NEXT chunk's value while reporting the CURRENT chunk's results, that
         // double-counts finished work and the bar sails past 100% (live repro:
         // "8810 of 6678"). Snapshot doneBase per chunk so each chunk reports off
         // its own starting line; stale-but-never-over counts beat racing ones.
@@ -60,7 +60,7 @@ internal static class ChunkedExport
     }
 
     /// <summary>
-    /// Textures/meshes: pipelined chunks of 16 — while chunk N writes, chunk N+1 loads
+    /// Textures/meshes: pipelined chunks of 16, while chunk N writes, chunk N+1 loads
     /// (GEDAY_PREFETCH / GEDAY_PREFETCH_SLOTS), with loads spread over a semaphore
     /// (GEDAY_LOADSLOTS). Progress reports "reading" counts during the load phase.
     /// </summary>
@@ -85,23 +85,23 @@ internal static class ChunkedExport
         {
             var n = Interlocked.Increment(ref loadedBase);
             if (n % 8 == 0 || n == runTotal)
-                Log.Information("Reading chunks: {Done}/{Total} ({Pct:F1}%) — {Written} written",
+                Log.Information("Reading chunks: {Done}/{Total} ({Pct:F1}%), {Written} written",
                     n, runTotal, 100.0 * n / Math.Max(1, runTotal), doneBase);
         }
         // See RunImagesAsync: the per-chunk progress handler snapshots doneBase at
         // chunk start (created inside the loop below) instead of re-reading the
-        // shared counter when the callback lands — that race is what pushed the
+        // shared counter when the callback lands, that race is what pushed the
         // GUI bar past 100% ("8810 of 6678") during full-texture mesh runs.
         ((IProgress<ExportProgress>)progress).Report(new ExportProgress(0, totalBase, null));
 
         // The load phase used to be strictly serial: one package decompressing
         // while every other core idled. CUE4Parse loads packages concurrently on
-        // the export side already, so the provider is proven thread-safe — just
+        // the export side already, so the provider is proven thread-safe, just
         // issue loads through a semaphore. Concurrency stays <= chunk size, so
         // peak live object graphs (and thus RSS) is what the old serial loop had.
         // GEDAY_LOADSLOTS exists to A/B serial vs parallel loads; the DEFAULT caps
         // the reader at 8 (memory), but a user-set thread count raises that cap to
-        // the value itself, so "16 threads" actually means 16 — otherwise the
+        // the value itself, so "16 threads" actually means 16, otherwise the
         // reader side silently pins back down to 8 and 4 vs 16 measure identical.
         var loadSlots = gpExplicit ? Math.Min(gp, 16) : Math.Min(Math.Max(parallelism, 1), 8);
         if (int.TryParse(Environment.GetEnvironmentVariable("GEDAY_LOADSLOTS"), out var gls) && gls > 0)
@@ -114,7 +114,7 @@ internal static class ChunkedExport
         // the machine alternates idle/busy every 16 files. Memory stays bounded
         // the same way: prefetch goes through a tiny gate (GEDAY_PREFETCH_SLOTS,
         // default 2), so at most that many extra object graphs exist while the
-        // export side drains — the graphs we prefetch are released as the next
+        // export side drains, the graphs we prefetch are released as the next
         // export consumes them, never more than ~2 chunks of graphs at once.
         var prefetchOn = Environment.GetEnvironmentVariable("GEDAY_PREFETCH") != "0";
         var prefetchSlots = 2;
@@ -147,7 +147,7 @@ internal static class ChunkedExport
                 }
                 catch (OperationCanceledException) when (cts.Token.IsCancellationRequested)
                 {
-                    throw; // Stop was pressed — surface it, do not treat it as a bad file
+                    throw; // Stop was pressed, surface it, do not treat it as a bad file
                 }
                 catch (Exception ex)
                 {
@@ -185,7 +185,7 @@ internal static class ChunkedExport
                 ReadingTick();
                 }));
             }
-            catch (OperationCanceledException) { /* Stop — return whatever loaded */ }
+            catch (OperationCanceledException) { /* Stop, return whatever loaded */ }
             return matched;
         }
 
@@ -208,7 +208,7 @@ internal static class ChunkedExport
             results.AddRange(chunkResults);
             doneBase += chunkResults.Count;
             // Drop the object graphs this chunk loaded before reading the next.
-            // Mesh payloads land on the LOH — compact once before collecting so
+            // Mesh payloads land on the LOH, compact once before collecting so
             // fragmentation doesn't inflate RSS past what is actually live.
             chunkSession.Clear();
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;

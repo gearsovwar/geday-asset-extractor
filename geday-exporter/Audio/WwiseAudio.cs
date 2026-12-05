@@ -47,7 +47,7 @@ internal static class WwiseAudio
     {
         var vgm = FindVgmstream();
         Log.Information("Wwise audio: {Count} media files ({Tool})",
-            files.Count, vgm ?? "vgmstream not found — exporting .wem only");
+            files.Count, vgm ?? "vgmstream not found, exporting .wem only");
 
         // vgmstream startup is the dominant cost, not CPU: keep modest parallelism.
         var concurrency = Math.Max(1, Environment.ProcessorCount / 2);
@@ -101,7 +101,7 @@ internal static class WwiseAudio
                         head.Slice(0, 4).SequenceEqual("RIFX"u8))
                     {
                         // Two different animals wear a RIFF/WAVE hat: genuine PCM/float
-                        // WAV (fmt tag 1/3/7/FFFE) — which passes through untouched — and
+                        // WAV (fmt tag 1/3/7/FFFE), which passes through untouched, and
                         // Wwise Custom-Vorbis .wem, whose fmt tag is 0xFFFF. The latter is
                         // a compressed stream; writing it straight to .wav was the bug
                         // behind the unplayable "wavs". Those must go through vgmstream.
@@ -231,7 +231,7 @@ internal static class WwiseAudio
 
     /// <summary>
     /// True when a ".wav" is really a Wwise Custom-Vorbis .wem (fmt tag 0xFFFF)
-    /// that an older build passed through as-is — it must be redone via vgmstream.
+    /// that an older build passed through as-is, it must be redone via vgmstream.
     /// </summary>
     private static bool IsWwiseWemAsWav(string wavPath)
     {

@@ -40,7 +40,7 @@ internal sealed record ExportQueue(
 
         // Textures/meshes: the scan pass is reference-only (no loading); the real
         // class-check happens inside bounded export chunks, so peak memory stays
-        // flat regardless of tree size — the old load-everything scan OOMed on
+        // flat regardless of tree size, the old load-everything scan OOMed on
         // 160k+ package runs.
         var tmFiles = new List<GameFile>();
         int sessionQueued = 0;
@@ -48,7 +48,7 @@ internal sealed record ExportQueue(
 
         foreach (var file in provider.Files.Values)
         {
-            // uasset/umap are "packages"; ubulk/uexp/uptnl are payloads — and audio is
+            // uasset/umap are "packages"; ubulk/uexp/uptnl are payloads, and audio is
             // payload-only (.ubulk) in Wwise, so the gate must accept both.
             if (!file.IsUePackage && !file.IsUePackagePayload &&
                 !AssetLoading.AudioExtensions.Contains(Path.GetExtension(file.Path)))
@@ -68,7 +68,7 @@ internal sealed record ExportQueue(
             {
                 void AddRaw(GameFile f)
                 {
-                    // Payload files (.uexp/.ubulk/.uptnl) are NOT packages — RawDataExporter's
+                    // Payload files (.uexp/.ubulk/.uptnl) are NOT packages, RawDataExporter's
                     // base constructor throws ArgumentException on them. Their bytes ship with
                     // their package's raw dump via SavePackage, so skip standalone entries.
                     if (f.IsUePackagePayload)
@@ -135,7 +135,7 @@ internal sealed record ExportQueue(
                     if (!isImageCandidate)
                     {
                         // When textures/meshes are also selected, a non-image package
-                        // belongs to their scan — do NOT swallow it here (this was
+                        // belongs to their scan, do NOT swallow it here (this was
                         // silently zeroing every filtered run in multi-category mode).
                         if (!(categories.Contains("textures") || categories.Contains("meshes")))
                             continue;
@@ -178,7 +178,7 @@ internal sealed record ExportQueue(
                     if (file.Path.StartsWith("Engine/", StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    // Collect candidates only — NO loading here. Loading every package
+                    // Collect candidates only, NO loading here. Loading every package
                     // and keeping the queued UObjects alive until the write phase is
                     // exactly what OOM-killed large runs (167k+). The chunked pass
                     // below loads, classifies and writes in bounded batches.

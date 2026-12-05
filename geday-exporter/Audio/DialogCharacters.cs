@@ -131,7 +131,7 @@ internal static partial class DialogCharacters
         var (assignments, unresolved) = await MapAsync(provider, ct).ConfigureAwait(false);
         if (assignments.Count == 0)
         {
-            Log.Information("Dialogue map: nothing resolved — not an E-Day-style dialogue setup?");
+            Log.Information("Dialogue map: nothing resolved, not an E-Day-style dialogue setup?");
             return;
         }
 
@@ -215,7 +215,7 @@ internal static partial class DialogCharacters
 
         // Part B: the spoken dialogue lines themselves. E-Day stores VO as one audio file per
         // line under WwiseAudio/ExternalSources/English_US_/ named <CHARACTER>_<scene>_<level>
-        // _<line-text>_<n> — already decoded by the audio pass, so organize by the name:
+        // _<line-text>_<n>, already decoded by the audio pass, so organize by the name:
         // character = first token (cased via the palette roster), scene = second token.
         var lineRoot = Path.Combine(root, "_VO_Lines");
         var voCsv = new List<(string Char, string Scene, string Line, string Target, string Src)>();

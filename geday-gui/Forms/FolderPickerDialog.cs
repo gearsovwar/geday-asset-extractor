@@ -163,7 +163,7 @@ internal sealed class FolderPickerDialog : ThemedForm
         _tree.ExpandAll();
         _tree.EndUpdate();
         _hint.Text = shown > MaxSearchResults
-            ? $"Showing the first {MaxSearchResults} matches — type more to narrow it down."
+            ? $"Showing the first {MaxSearchResults} matches, type more to narrow it down."
             : $"{shown:N0} matching folders.";
     }
 }

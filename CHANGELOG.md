@@ -49,11 +49,11 @@
   `AudioByEvent/audio_events.csv` listing every event and its media. Uses hard links where possible
   (no extra disk space). Turn off in Settings → Output or with `--no-audio-names`.
 - `AudioByMedia/<MediaName>.<ext>` names the decoded media files directly from their Wwise
-  media assets, with `audio_media.csv` as the index — E-Day's events ship without cooked media
+  media assets, with `audio_media.csv` as the index: E-Day's events ship without cooked media
   references, so the event map alone resolves nothing; this names every exported media file by
   its real in-game audio name. Colliding names get a `_2`, `_3`, … suffix; unnamed media keep
   their numeric ID. Same hard links and the same `--no-audio-names` switch.
-- The download bundle now actually ships the `vgmstream/` folder it has always claimed —
+- The download bundle now actually ships the `vgmstream/` folder it has always claimed, so
   audio decodes to playable `.wav` instead of stopping at `.wem` on fresh installs.
 - Fixed media that vgmstream rejected as `broken .wem (bad extract?)`: IoStore pads some
   containers past the end of the RIFF stream inside, and those extra bytes were written out.

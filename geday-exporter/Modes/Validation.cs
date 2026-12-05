@@ -37,7 +37,7 @@ internal static class Validation
         if (provider.Files.Count == 0)
         {
             V("verdict", "FAIL_MOUNT");
-            V("detail", "No container files mounted — is this the game's Paks directory?");
+            V("detail", "No container files mounted, is this the game's Paks directory?");
             Environment.ExitCode = ExitCodes.Failed;
             return;
         }

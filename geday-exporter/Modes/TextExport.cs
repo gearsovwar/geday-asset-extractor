@@ -5,7 +5,7 @@ namespace GedayExporter.Modes;
 /// <summary>
 /// The "text" category: every localization table (.locres) as CSV, one file per language
 /// (localization/&lt;culture&gt;.csv with Namespace, Key, Text, Source columns). This is where
-/// item, weapon, map and achievement names live — including ones not shipped yet.
+/// item, weapon, map and achievement names live, including ones not shipped yet.
 /// </summary>
 internal static class TextExport
 {

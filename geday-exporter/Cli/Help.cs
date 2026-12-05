@@ -5,7 +5,7 @@ internal static class Help
     public static void Print()
     {
         Console.WriteLine("""
-            geday-exporter — unofficial asset exporter for the Gears of War: E-Day beta
+            geday-exporter, unofficial asset exporter for the Gears of War: E-Day beta
 
             Usage: geday-exporter --game <Paks folder> [--out <folder>] [options] [categories]
 
@@ -18,7 +18,7 @@ internal static class Help
 
             Categories (default: --maps --audio):
               --textures              Textures and materials as PNG (+ material JSON)
-              --images                Image textures only as PNG — fastest, no material probe
+              --images                Image textures only as PNG, fastest, no material probe
               --meshes                Static and skeletal meshes as glTF 2.0
               --audio                 Wwise audio as .wav via vgmstream (English unless --all-audio)
               --maps                  Level files as raw .umap
@@ -65,7 +65,7 @@ internal static class Help
                                       Desktop, Downloads or Documents
 
             Exit codes:
-              0    finished (individual assets can still fail — see export.log)
+              0    finished (individual assets can still fail, see export.log)
               1    fatal error, or --validate found the mappings do not match
               2    invalid command line or missing input
               130  stopped (Ctrl+C / SIGTERM)

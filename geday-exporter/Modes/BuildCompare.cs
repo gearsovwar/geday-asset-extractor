@@ -22,7 +22,7 @@ internal static class BuildCompare
         var older = BuildSnapshot.Read(o.DiffOld!);
         var newer = BuildSnapshot.Read(o.DiffNew!);
         if (newer.CreatedUtc < older.CreatedUtc)
-            Console.Error.WriteLine("note: the 'new' snapshot is older than the 'old' one — swap them if that wasn't intended.");
+            Console.Error.WriteLine("note: the 'new' snapshot is older than the 'old' one, swap them if that wasn't intended.");
 
         var diff = SnapshotDiff.Compare(older, newer);
         Console.WriteLine($"{older.Label}  ->  {newer.Label}");

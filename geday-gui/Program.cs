@@ -52,7 +52,7 @@ internal static class Program
         }
         catch
         {
-            // No UI available (e.g. during shutdown) — the log entry is all we can do.
+            // No UI available (e.g. during shutdown), the log entry is all we can do.
         }
     }
 }

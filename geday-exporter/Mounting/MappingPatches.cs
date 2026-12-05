@@ -69,7 +69,7 @@ internal static class MappingPatches
             Log.Information("Patched {Count} container inner types", fixedContainers);
 
             // The reflection dumper (refl_dump) could not resolve many FName, FString, int32,
-            // bool, and object property types — they appear as "Unknown" in the JMAP.
+            // bool, and object property types, they appear as "Unknown" in the JMAP.
             // CUE4Parse cannot deserialize structs with Unknown-typed properties (it reads
             // 0 bytes for them, misaligning every field that follows). Patch them to their
             // correct UE types so StaticMesh, SkeletalMesh, and related structs parse.

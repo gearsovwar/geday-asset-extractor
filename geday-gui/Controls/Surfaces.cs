@@ -52,7 +52,7 @@ internal sealed class InputBox : Panel, IThemed
     }
 }
 
-/// <summary>Recessed well (console background) — children sit on <see cref="Palette.LogBack"/>.</summary>
+/// <summary>Recessed well (console background), children sit on <see cref="Palette.LogBack"/>.</summary>
 internal sealed class Well : Panel, IThemed
 {
     public Well()
@@ -227,7 +227,7 @@ internal sealed class HeaderBar : Panel, IThemed
             ThemeManager.Small, new Point(x + 1, y + titleSize.Height - ThemeManager.Scale(this, 2)), p.TextMuted, TextFormatFlags.NoPrefix);
     }
 
-    /// <summary>6-tooth cog ring with hex hub — same geometry as the embedded app icon.</summary>
+    /// <summary>6-tooth cog ring with hex hub, same geometry as the embedded app icon.</summary>
     internal static void DrawCog(Graphics g, Rectangle b, Color cog, Color bg)
     {
         var mode = g.SmoothingMode;

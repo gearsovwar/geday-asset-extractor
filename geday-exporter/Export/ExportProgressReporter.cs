@@ -2,7 +2,7 @@ namespace GedayExporter.Export;
 
 /// <summary>
 /// Turns export progress into output. Interactive (terminal) runs get ONE self-updating
-/// status line — bar, rate, eta, current file — instead of thousands of log lines.
+/// status line, bar, rate, eta, current file, instead of thousands of log lines.
 /// Redirected output (the GUI launches us with a pipe) gets the "Export progress:" and
 /// "Wrote ..." lines it parses.
 /// </summary>
@@ -45,7 +45,7 @@ internal sealed class ExportProgressReporter
         {
             // ObjectPath looks like "dir/pkg.name"; the container map is keyed by
             // "dir/pkg". TryGetValue's int out-param is 0 on a miss, so a failed
-            // lookup used to silently resolve as "pak #1" — never trust it.
+            // lookup used to silently resolve as "pak #1", never trust it.
             if (pakIdxByFile.TryGetValue(lr.ObjectPath, out var h0))
                 pIdx = h0;
             else
@@ -95,7 +95,7 @@ internal sealed class ExportProgressReporter
             Log.Information("Export progress: {Completed}/{Total} ({Percent:F1}%){Pak}",
                 p.Completed, p.Total, p.Total > 0 ? 100.0 * p.Completed / p.Total : 0.0, pakTag);
         }
-        // One line per written file — in GUI (piped) mode each image appears on its
+        // One line per written file, in GUI (piped) mode each image appears on its
         // own line as it lands; the preview pane takes the path from this line.
         if (!_interactive && lr is { Success: true, DiskFilePaths: { Count: > 0 } wr } && wr[0].Length > 0)
         {

@@ -20,12 +20,12 @@
 
 ## Bundled DLLs
 
-- `geday-exporter.*`, `geday-gui.*` — tool code.
-- `coreclr`, `hostfxr`, `hostpolicy`, `clrjit`, `System.*`, `Microsoft.*` (majority of files) — self-contained .NET 10 runtime, no installer required. Includes standard parts the tool does not call.
-- `CUE4Parse.dll`, `CUE4Parse-Conversion.dll`, `GenericReader`, `FixedMathSharp`, `OffiUtils`, `LZMA-SDK`/`SevenZip`, `K4os.*`, `SubstreamSharp`, `ZstdSharp.Port`, `Zlib-ng.NET`, `Oodle.NET`, `OodleSharp`, `Infrablack.UE4Config`, `Blake3`, `System.IO.Hashing`, `BouncyCastle.Cryptography` — pak/asset parsing, AES decryption, decompression (LZ4, zlib, zstd, oodle, LZMA), hashing and cache keys.
-- `AssetRipper.TextureDecoder` — UE texture formats to pixel data.
-- `Fmod5Sharp`, `NAudio.Core`, `OggVorbisEncoder`, `VGAudio` — FMOD audio banks, Vorbis encode.
-- `SharpGLTF.Core/.Runtime/.Toolkit` — GLB writing; `SixLabors.ImageSharp` — PNG/JPG encoding; `SkiaSharp` + `libSkiaSharp` — image drawing (landscape heightmaps, GUI thumbnails).
-- `Newtonsoft.Json` — snapshots, build diffs, settings; `Serilog*` — `export.log` and console output.
-- `Microsoft.Web.WebView2.Core`, `Microsoft.Web.WebView2.WinForms` — preview pane bindings.
-- `vgmstream/` — audio decoder for Wwise `.wem` media.
+- `geday-exporter.*`, `geday-gui.*`: tool code.
+- `coreclr`, `hostfxr`, `hostpolicy`, `clrjit`, `System.*`, `Microsoft.*` (majority of files): self-contained .NET 10 runtime, no installer required. Includes standard parts the tool does not call.
+- `CUE4Parse.dll`, `CUE4Parse-Conversion.dll`, `GenericReader`, `FixedMathSharp`, `OffiUtils`, `LZMA-SDK`/`SevenZip`, `K4os.*`, `SubstreamSharp`, `ZstdSharp.Port`, `Zlib-ng.NET`, `Oodle.NET`, `OodleSharp`, `Infrablack.UE4Config`, `Blake3`, `System.IO.Hashing`, `BouncyCastle.Cryptography`: pak/asset parsing, AES decryption, decompression (LZ4, zlib, zstd, oodle, LZMA), hashing and cache keys.
+- `AssetRipper.TextureDecoder`: UE texture formats to pixel data.
+- `Fmod5Sharp`, `NAudio.Core`, `OggVorbisEncoder`, `VGAudio`: FMOD audio banks, Vorbis encode.
+- `SharpGLTF.Core/.Runtime/.Toolkit`: GLB writing; `SixLabors.ImageSharp`: PNG/JPG encoding; `SkiaSharp` + `libSkiaSharp`: image drawing (landscape heightmaps, GUI thumbnails).
+- `Newtonsoft.Json`: snapshots, build diffs, settings; `Serilog*`: `export.log` and console output.
+- `Microsoft.Web.WebView2.Core`, `Microsoft.Web.WebView2.WinForms`: preview pane bindings.
+- `vgmstream/`: audio decoder for Wwise `.wem` media.

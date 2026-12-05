@@ -7,32 +7,46 @@ An unofficial tool for exporting textures, meshes, audio and maps from your own 
 > files and no mappings. Use it only on a copy of the game you own, and respect the game's terms of
 > use. Don't redistribute extracted assets.
 
-**100% offline** — no network calls, no telemetry, see [PRIVACY.md](PRIVACY.md).
+Runs completely offline. No network calls, no telemetry. See [PRIVACY.md](PRIVACY.md).
 
-## Features
+![The main window](docs/images/main.png)
 
-- **Textures and materials** to PNG, **meshes** to textured glTF 2.0 (`.glb`, full-detail Nanite geometry where the mesh has it), **Wwise audio** to
-  `.wav` (via vgmstream) with extra copies named after each game event (`Play_Gnasher_Fire_PLYR.wav`)
-  and each media file's real audio name (`AudioByMedia/…`, with `audio_media.csv` as the index),
-  spoken **dialogue organized by character** (`AudioByCharacter/Baird/_VO_Lines/ACID/BAIRD_ACID_LOUD_GETIN_there_01.wav`
-  — character, scene and what's being said, indexed in `audio_vo_lines.csv`; the event chain per
-  character/bucket/role is in `dialogue_map.csv` via `--dialog-map`),
-  and **maps** or any package as raw `.uasset`/`.umap`
-- **Verify mappings** before a long run: parses known assets from this build and tells you
-  whether your `Mappings.usmap` matches
-- **Pak browser**: walk the container tree, see thumbnails, preview a texture full size, and export
-  only the files you tick
-- **Compare builds**: snapshot the install before a game update, then see exactly what the patch
-  added, changed or removed (by folder), save a CSV report, and export only the new and changed files
-- **In-game text**: every localization table (item, weapon, map and achievement names) as one CSV
-  per language
-- **Preview pane**: textures with zoom and R/G/B/A channel views, an audio player with waveform
-  and seeking, and 3D models you can orbit, view as wireframe or bones, with animation playback.
-  Pop out any preview into a large window. Uses the Microsoft Edge WebView2 Runtime (built into
-  Windows 11 and current Windows 10); without it you get a basic picture preview.
-- Live progress and an activity log
-- Every run writes into its own timestamped folder, so runs never mix
-- Dark (default) and light themes
+## What it does
+
+- Textures and materials to PNG.
+- Meshes to textured glTF 2.0 (`.glb`), with the full-detail Nanite geometry when a mesh has it.
+- Wwise audio to `.wav` through vgmstream. You also get extra copies named after each game event
+  (`Play_Gnasher_Fire_PLYR.wav`) and after each media file's real audio name, under `AudioByMedia/`
+  with `audio_media.csv` as the index.
+- Dialogue sorted by who's speaking, e.g.
+  `AudioByCharacter/Baird/_VO_Lines/ACID/BAIRD_ACID_LOUD_GETIN_there_01.wav` tells you the
+  character, the scene, and the line itself. `audio_vo_lines.csv` indexes it, and `--dialog-map`
+  dumps the event chain per character/bucket/role to `dialogue_map.csv`.
+- Maps, or any package, as raw `.uasset`/`.umap`.
+- Verify mappings before you kick off a long run. It parses known assets from this build and tells
+  you whether your `Mappings.usmap` actually matches.
+- A pak browser for walking the container tree, looking at thumbnails, previewing a texture at full
+  size, and exporting just the files you tick.
+- Build comparison: snapshot the install before a game update, then see what the patch added,
+  changed or removed by folder, save a CSV, and re-export only the new and changed files.
+- In-game text: every localization table (item, weapon, map and achievement names) as one CSV per
+  language.
+- A preview pane with texture zoom and R/G/B/A channel views, an audio player with waveform and
+  seeking, and 3D models you can orbit and view as wireframe or bones, with animation playback. Any
+  preview pops out into its own window. This needs the Microsoft Edge WebView2 Runtime (already on
+  Windows 11 and current Windows 10); without it you drop to a basic picture preview.
+- Live progress and an activity log, each run in its own timestamped folder so nothing mixes.
+- Dark theme by default, light theme if you want it.
+
+The preview pane orbiting an exported character mesh, with vert/tri/bone counts and the wireframe,
+bones and grid toggles:
+
+![The 3D model viewer](docs/images/model-viewer.png)
+
+Compare builds, diffing two snapshots of the install folder by folder so you can see exactly what an
+update touched:
+
+![The compare-builds window](docs/images/compare-builds.png)
 
 ## Download
 
@@ -40,17 +54,33 @@ Grab the latest `EDay-Extractor-<version>-win-x64.zip` from **Releases**, unzip 
 `geday-gui.exe`. It's self-contained, so you don't need to install .NET. Keep all the files together:
 the GUI drives `geday-exporter.exe` next to it, and audio decoding uses the bundled `vgmstream` folder.
 
-Nothing is ever downloaded. The zip contains everything needed to read the game containers;
-the decompression libraries (Oodle, zlib-ng) ship with the app and the tool is offline,
-start to finish.
+It doesn't download anything, ever. Nothing is fetched at runtime.
+
+## Decompression libraries (you supply these)
+
+E-Day's containers are compressed, so you need the matching native codec next to `geday-exporter.exe`.
+These are not in the zip: Oodle is proprietary (RAD/Epic) and can't be redistributed, and the download
+fallback is disabled in this build on purpose.
+
+- `oodle-data-shared.dll` (Windows) or `liboodle-data-shared.so` (Linux). This one is required.
+  Ships inside most Unreal Engine games, so copy it from any UE5 title you own (look next to the
+  game's exe or in its `Engine/Binaries`), or from E-Day's own files. The engine's
+  `oo2core_9_win64.dll` works too. Prebuilt copies live at
+  [WorkingRobot/OodleUE releases](https://github.com/WorkingRobot/OodleUE/releases).
+- `zlib-ng2.dll` (Windows) or `libz-ng.so` (Linux). Only needed for zlib-compressed chunks. Grab it
+  from the [Zlib-ng.NET releases](https://github.com/NotOfficer/Zlib-ng.NET/releases).
+
+Drop them next to the exe and you're set. If Oodle is missing you'll see decompression errors in
+`export.log` and most assets will fail to read.
 
 ## Quick start
 
-1. **Game install**: pick the game's install folder. The tool finds the `Paks` folder by itself.
-2. **Mappings**: pick a `Mappings.usmap` (or `.jmap`) generated for *your* build of the game.
-   Mappings are not included; generate them with a UE runtime dumper against your own install.
-3. **Verify mappings** (F5). Green means this mappings file parses this build.
-4. Choose asset types, and optionally a **path filter** (for example `characters/hero/`), then press **Extract** (Ctrl+E).
+1. Point it at the game's install folder. It finds the `Paks` folder on its own.
+2. Pick a `Mappings.usmap` (or `.jmap`) made for *your* build of the game. Mappings aren't included,
+   you generate them with a UE runtime dumper against your own install.
+3. Hit Verify (F5). Green means that mappings file parses this build.
+4. Pick the asset types you want, optionally a path filter like `characters/hero/`, then Extract
+   (Ctrl+E).
 
 Shortcuts: `Ctrl+E` extract · `F5` verify · `Ctrl+B` browse pak · `Ctrl+,` settings.
 

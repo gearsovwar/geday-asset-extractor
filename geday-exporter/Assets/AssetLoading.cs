@@ -15,7 +15,7 @@ internal static class AssetLoading
             return null;
         try { return await t; } catch (Exception ex)
         {
-            // Surface once per run — "load timeout or unreadable" was hiding real
+            // Surface once per run, "load timeout or unreadable" was hiding real
             // exceptions and made whole directories silently vanish.
             if (_loadThrewReported.TryAdd(ex.GetType().FullName ?? ex.GetType().Name, 0))
                 Log.Warning("Load threw {Type}: {Msg}", ex.GetType().Name, ex.Message);
@@ -23,13 +23,13 @@ internal static class AssetLoading
         }
     }
 
-    // Loads run concurrently (Task.WhenAll in the chunked reader) — must be thread-safe.
+    // Loads run concurrently (Task.WhenAll in the chunked reader), must be thread-safe.
     static readonly ConcurrentDictionary<string, byte> _loadThrewReported = new();
 
     // The provider's LoadPackageObject looks up an export by NAME, and the name it
     // uses is the FILENAME. That is usually true but not required by UE: subobject
     // exports, renamed exports, and multi-export packages throw "does not have an
-    // export with the name ... and type UObject" — which used to become a Skipped
+    // export with the name ... and type UObject", which used to become a Skipped
     // warning AND silently dropped the asset from the run. Fall back to the
     // package's first export so those assets are classified and exported normally.
     public static async Task<UObject?> LoadPrimaryExport(AbstractFileProvider provider, GameFile file)

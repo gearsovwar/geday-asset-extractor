@@ -317,7 +317,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
     {
         if (_owner.Runner.IsRunning)
         {
-            _status.Show("An export is already running — stop it first, then reopen this window.", StatusKind.Warning);
+            _status.Show("An export is already running, stop it first, then reopen this window.", StatusKind.Warning);
             return;
         }
         _paks = Paths.ResolvePaksDir(_owner.InstallDir) ?? "";
@@ -399,7 +399,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
         _tree.EndUpdate();
     }
 
-    // Flat search results, capped — clicking a result is as good as the tree.
+    // Flat search results, capped, clicking a result is as good as the tree.
     private void ShowJumpDirs(string needle)
     {
         if (needle.Length == 0) { ShowRoots(); return; }
@@ -440,7 +440,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
         _ = GuardAsync(() => RunThumbsAsync(dir));
     }
 
-    // "412 files · 21.7 MB — 3 checked"
+    // "412 files · 21.7 MB, 3 checked"
     private void InfoSummary()
     {
         int listed = _files.Items.Count, selected = _checked.Count;
@@ -450,7 +450,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
                 foreach (var it in lst) total += it.Size;
         _lblInfo.Text = listed == 0
             ? "Empty folder"
-            : $"{_curDir} — {listed:N0} files · {Paths.FormatSize(total)}" +
+            : $"{_curDir}, {listed:N0} files · {Paths.FormatSize(total)}" +
               (selected > 0 ? $" · {selected:N0} checked in total" : " · click a box or press Space to check files");
     }
 
@@ -651,7 +651,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
                 var args = BaseArgs(runOut);
                 var slice = paths.GetRange(i, Math.Min(ExportBatchSize, paths.Count - i));
                 foreach (var p in slice) { args.Add("--filter"); args.Add(p); }
-                _status.Show($"Exporting checked files — batch {batch} of {nBatches} (the pak remounts for each batch)…", StatusKind.Busy);
+                _status.Show($"Exporting checked files, batch {batch} of {nBatches} (the pak remounts for each batch)…", StatusKind.Busy);
                 _progress.SetProgress(done, paths.Count);
                 var r = await _owner.Runner.RunAsync(args);
                 if (!r.Started) { _status.Show(r.StartError!, StatusKind.Error); return; }
@@ -670,9 +670,9 @@ internal sealed class BrowseTreeDialog : ThemedForm
         if (cancelled)
             _status.Show($"Stopped after {done} files. Output: {runOut}", StatusKind.Warning);
         else if (failedBatches > 0)
-            _status.Show($"Exported {done} files; {failedBatches} batch(es) reported errors — see the main window's Activity log. Output: {runOut}", StatusKind.Error);
+            _status.Show($"Exported {done} files; {failedBatches} batch(es) reported errors, see the main window's Activity log. Output: {runOut}", StatusKind.Error);
         else
-            _status.Show($"Done — {done} files exported to {runOut}", StatusKind.Success);
+            _status.Show($"Done, {done} files exported to {runOut}", StatusKind.Success);
         if (_owner.Settings.OpenAfterExport && failedBatches == 0 && !cancelled)
             Paths.OpenInExplorer(runOut);
     }
@@ -722,7 +722,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
         if (file is null)
         {
             var note = !r.Started ? r.StartError! : r.ExitCode != 0
-                ? "The export failed — see the main window's Activity log."
+                ? "The export failed, see the main window's Activity log."
                 : "This asset produced nothing previewable.";
             _status.Show("Nothing to preview. " + note, r.ExitCode != 0 ? StatusKind.Error : StatusKind.Neutral);
             return;

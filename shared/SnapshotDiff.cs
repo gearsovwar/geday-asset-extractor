@@ -81,7 +81,7 @@ internal sealed class SnapshotDiff
     }
 
     /// <summary>Totals grouped by the first <paramref name="depth"/> folders of each path,
-    /// biggest first — "where did this patch land?" at a glance.</summary>
+    /// biggest first, "where did this patch land?" at a glance.</summary>
     public IReadOnlyList<FolderSummary> ByFolder(int depth = 3)
     {
         return Changes

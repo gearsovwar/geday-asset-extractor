@@ -184,7 +184,7 @@ internal sealed class StatusBanner : Control, IThemed
     protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
 }
 
-/// <summary>A small colored dot followed by muted text — e.g. "● Found 14 containers".</summary>
+/// <summary>A small colored dot followed by muted text, e.g. "● Found 14 containers".</summary>
 internal sealed class DotLabel : Control, IThemed
 {
     private StatusKind _kind = StatusKind.Neutral;

@@ -13,7 +13,7 @@ internal sealed class PreviewForm : ThemedForm
     private PreviewForm(PreviewItem item, string? folder, string? note)
     {
         SuspendLayout();
-        Text = "Preview — " + item.Name;
+        Text = "Preview, " + item.Name;
         ClientSize = new Size(1080, 760);
         MinimumSize = new Size(560, 420);
         StartPosition = FormStartPosition.CenterParent;

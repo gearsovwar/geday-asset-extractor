@@ -42,7 +42,7 @@ internal static class Program
     {
         // Force the managed (AssetRipper) texture decoder on every platform. Left to its
         // default, BC7/ETC decode paths pick the native Detex library on Windows, which we
-        // never bundle or initialize — every BC7 texture then fails with
+        // never bundle or initialize, every BC7 texture then fails with
         // "Detex decompression failed: not initialized". The managed path is what Linux
         // already verifies against, so output is identical on both machines.
         TextureDecoder.UseAssetRipperTextureDecoder = true;

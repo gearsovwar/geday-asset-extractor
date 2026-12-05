@@ -241,7 +241,7 @@ internal sealed class SettingsForm : ThemedForm
         num.ValueChanged += (_, _) => { _s.Parallelism = (int)num.Value; _s.Save(); };
         Add(body, num);
         Add(body, Hint(
-            $"0 = automatic (min(4, {Environment.ProcessorCount} cores)). Only texture and mesh conversion gets faster — " +
+            $"0 = automatic (min(4, {Environment.ProcessorCount} cores)). Only texture and mesh conversion gets faster, " +
             "raw, map and audio runs are limited by the disk. Higher values use a lot more memory; the export " +
             "log prints the effective value at the start of each run."));
         Add(body, new MutedLabel($"{Environment.ProcessorCount} logical processors detected."));

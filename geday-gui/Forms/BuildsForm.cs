@@ -19,7 +19,7 @@ internal sealed class BuildsForm : ThemedForm
 
     private const string CurrentInstall = "Current install (takes a snapshot now)";
 
-    // Group by 4 levels ("FairlightConcept/Content/Characters/Hero") — the first two are the
+    // Group by 4 levels ("FairlightConcept/Content/Characters/Hero"), the first two are the
     // same for nearly every file, so they're hidden in the label.
     private const int FolderDepth = 4;
 
@@ -332,7 +332,7 @@ internal sealed class BuildsForm : ThemedForm
 
     private async Task<string?> TakeSnapshotAsync()
     {
-        if (_owner.Runner.IsRunning) { _status.Show("Another run is active — stop it first.", StatusKind.Warning); return null; }
+        if (_owner.Runner.IsRunning) { _status.Show("Another run is active, stop it first.", StatusKind.Warning); return null; }
         var paks = Paths.ResolvePaksDir(_owner.InstallDir);
         if (paks is null) { _status.Show("Pick the game install folder in the main window first.", StatusKind.Error); return null; }
 
@@ -446,7 +446,7 @@ internal sealed class BuildsForm : ThemedForm
         var total = _diff.Changes.Count;
         if (total == 0)
         {
-            _status.Show("No differences — these two builds have identical files.", StatusKind.Success);
+            _status.Show("No differences, these two builds have identical files.", StatusKind.Success);
         }
         else
         {

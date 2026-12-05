@@ -13,7 +13,7 @@ internal static partial class DialogCharacters
     public const string FolderName = "AudioByCharacter";
     public const string MapCsvName = "dialogue_map.csv";
 
-    /// <summary>One media file's address in the dialogue tree. Pure data — unit-testable.</summary>
+    /// <summary>One media file's address in the dialogue tree. Pure data, unit-testable.</summary>
     public sealed record Assignment(string Character, string Bucket, string Role, string EventPath, uint MediaId);
 
     private static readonly Regex MediaRefRx = new(

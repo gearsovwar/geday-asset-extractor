@@ -237,7 +237,7 @@ internal sealed class ExporterOptions
                     o.ShowHelp = true;
                     return o;
                 default:
-                    // Bare category names ("meshes", "images") must work too — silently
+                    // Bare category names ("meshes", "images") must work too, silently
                     // dropping them fell back to the maps+audio default, which is how a
                     // user ended up with mystery raw .uasset copies from a "meshes" run.
                     if (args[i].StartsWith('-'))

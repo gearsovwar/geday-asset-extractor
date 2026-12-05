@@ -16,7 +16,7 @@ internal sealed class ImageViewerForm : ThemedForm
     public ImageViewerForm(string asset, string pngPath, string source, string outDir)
     {
         SuspendLayout();
-        Text = "Preview — " + Path.GetFileNameWithoutExtension(asset);
+        Text = "Preview, " + Path.GetFileNameWithoutExtension(asset);
         ClientSize = new Size(1000, 720);
         MinimumSize = new Size(560, 420);
         StartPosition = FormStartPosition.CenterParent;

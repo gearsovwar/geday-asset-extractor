@@ -28,7 +28,7 @@ internal sealed class Palette
     public Color Warning { get; init; }
     public Color Error { get; init; }
 
-    /// <summary>Accent tinted into a surface — selected chips, list selection.</summary>
+    /// <summary>Accent tinted into a surface, selected chips, list selection.</summary>
     public Color AccentSoft => Blend(Accent, Surface, IsDark ? 0.22 : 0.12);
 
     public Color Selection => Blend(Accent, Surface, IsDark ? 0.35 : 0.18);

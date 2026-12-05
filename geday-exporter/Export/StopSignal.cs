@@ -38,7 +38,7 @@ internal sealed class StopSignal : IDisposable
 
     private void OnStop(string origin)
     {
-        Log.Information("{Origin} received — finishing current item, then stopping", origin);
+        Log.Information("{Origin} received, finishing current item, then stopping", origin);
         Cts.Cancel();
     }
 

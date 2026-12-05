@@ -7,7 +7,7 @@ internal static class Mappings
     /// <summary>
     /// Attaches mappings to <paramref name="provider"/>: an explicit --mappings file wins
     /// outright, otherwise well-known locations next to the game are probed (JMAP first).
-    /// Returns false — with <see cref="Environment.ExitCode"/> set — only when an explicit
+    /// Returns false, with <see cref="Environment.ExitCode"/> set, only when an explicit
     /// file is missing or unreadable. Auto-detection never fails the run.
     /// </summary>
     public static bool TryLoad(DefaultFileProvider provider, string gameDir, string? explicitMappings)
@@ -43,11 +43,11 @@ internal static class Mappings
         return true;
     }
 
-    /// <summary>No --mappings given: prefer the live reflection dump (JMAP) — the shipped
-    /// usmap is a partial dump with Unknown array inner types — and fall back to a usmap.</summary>
+    /// <summary>No --mappings given: prefer the live reflection dump (JMAP), the shipped
+    /// usmap is a partial dump with Unknown array inner types, and fall back to a usmap.</summary>
     private static void AutoDetect(DefaultFileProvider provider, string gameDir)
     {
-        // Prefer the live reflection dump (JMAP) — the shipped usmap is a partial
+        // Prefer the live reflection dump (JMAP), the shipped usmap is a partial
         // dump with Unknown array inner types.  Fall back to usmap if no jmap.
         var jmapCandidates = new[]
         {

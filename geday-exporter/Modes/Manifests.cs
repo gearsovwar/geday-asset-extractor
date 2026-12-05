@@ -4,7 +4,7 @@ namespace GedayExporter.Modes;
 internal static class Manifests
 {
     /// <summary>--content-manifest: path, size and SHA-256 of each file's decompressed bytes
-    /// (content_manifest.tsv) — the basis for build-to-build diffs.</summary>
+    /// (content_manifest.tsv), the basis for build-to-build diffs.</summary>
     public static async Task WriteContentManifestAsync(DefaultFileProvider provider, ExporterOptions o)
     {
         var filters = o.Filters;

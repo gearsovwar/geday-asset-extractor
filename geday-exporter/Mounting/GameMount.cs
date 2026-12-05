@@ -13,7 +13,7 @@ internal static class GameMount
 
         var provider = new DefaultFileProvider(gameDir, SearchOption.AllDirectories, new VersionContainer(EGame.GAME_GearsofWarEDay), StringComparer.OrdinalIgnoreCase);
         provider.ReadScriptData = true;   // enable blueprint bytecode / event graph export
-        provider.ReadNaniteData = true;   // decode Nanite pages — without this LoadAllPages
+        provider.ReadNaniteData = true;   // decode Nanite pages, without this LoadAllPages
                                           // is a no-op and meshes fall back to their LODs.
         provider.Initialize();
         await provider.SubmitKeyAsync(new FGuid(), new FAesKey("0x0000000000000000000000000000000000000000000000000000000000000000"));

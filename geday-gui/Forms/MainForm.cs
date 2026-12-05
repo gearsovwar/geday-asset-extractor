@@ -20,7 +20,7 @@ internal sealed class MainForm : ThemedForm
     private readonly InputBox _inInstall = new("Folder that contains the game (or its Paks folder)");
     private readonly InputBox _inMappings = new("Mappings.usmap or .jmap for this build");
     private readonly InputBox _inOut = new();
-    private readonly InputBox _inFilter = new("e.g. characters/hero/ — empty = everything");
+    private readonly InputBox _inFilter = new("e.g. characters/hero/, empty = everything");
     private readonly DotLabel _paksStatus = new();
 
     private readonly FlatButton _btnVerify = new("Verify mappings");
@@ -311,7 +311,7 @@ internal sealed class MainForm : ThemedForm
 
     private Control BuildOutputArea()
     {
-        // NB: give the SplitContainer real geometry before touching the MinSizes —
+        // NB: give the SplitContainer real geometry before touching the MinSizes,
         // setting a MinSize above the default SplitterDistance throws.
         _split.Dock = DockStyle.Fill;
         _split.Size = new Size(1000, 320);
@@ -400,7 +400,7 @@ internal sealed class MainForm : ThemedForm
     internal void SetFilter(string filter)
     {
         _inFilter.Inner.Text = filter;
-        ShowStatus($"Filter set to {filter} — extraction covers this subtree only.", StatusKind.Neutral);
+        ShowStatus($"Filter set to {filter}, extraction covers this subtree only.", StatusKind.Neutral);
     }
 
     private void LoadFromSettings()
@@ -432,7 +432,7 @@ internal sealed class MainForm : ThemedForm
         else if (Paths.ResolvePaksDir(raw) is { } paks)
             _paksStatus.Set($"{Paths.CountContainers(paks)} containers in {paks}", StatusKind.Success);
         else
-            _paksStatus.Set("No pakchunk*-Windows.utoc found here — pick the game's install folder", StatusKind.Error);
+            _paksStatus.Set("No pakchunk*-Windows.utoc found here, pick the game's install folder", StatusKind.Error);
         if (save) SaveFields();
     }
 
@@ -518,7 +518,7 @@ internal sealed class MainForm : ThemedForm
 
     private async Task RunVerifyAsync()
     {
-        if (_runner.IsRunning) { ShowStatus("A run is already active — stop it first.", StatusKind.Warning); return; }
+        if (_runner.IsRunning) { ShowStatus("A run is already active, stop it first.", StatusKind.Warning); return; }
         var paks = Paths.ResolvePaksDir(InstallDir);
         if (paks is null) { ShowStatus("Pick your game install folder first (it must contain pakchunk*-Windows.utoc).", StatusKind.Error); return; }
         if (!File.Exists(MappingsPath)) { ShowStatus("Select a mappings file (.usmap or .jmap) first.", StatusKind.Error); return; }
@@ -555,12 +555,12 @@ internal sealed class MainForm : ThemedForm
         if (r.Cancelled) { ShowStatus("Verification stopped.", StatusKind.Neutral); return; }
         if (verdict == "STALE_OR_WRONG_MAPPINGS")
             ShowStatus(b + Environment.NewLine +
-                "This mappings file does not match this game build. Mappings are not shipped with this tool — " +
+                "This mappings file does not match this game build. Mappings are not shipped with this tool, " +
                 "generate a Mappings.usmap against your own install with a runtime dumper.", StatusKind.Error);
         else
             ShowStatus(b + Environment.NewLine + (r.ExitCode != 0 && detail is null
                 ? "The mappings file failed to load (wrong format or corrupt). See the Activity log."
-                : "Verification failed — see the Activity log."), StatusKind.Error);
+                : "Verification failed, see the Activity log."), StatusKind.Error);
     }
 
     private static string FormatBuild(string? s) =>
@@ -574,7 +574,7 @@ internal sealed class MainForm : ThemedForm
     /// <param name="tagPrefix">Prefix for the run folder name, e.g. "changed-".</param>
     private async Task RunExtractAsync(IReadOnlyList<string>? extraArgs, string tagPrefix)
     {
-        if (_runner.IsRunning) { ShowStatus("A run is already active — stop it first.", StatusKind.Warning); return; }
+        if (_runner.IsRunning) { ShowStatus("A run is already active, stop it first.", StatusKind.Warning); return; }
         var paks = Paths.ResolvePaksDir(InstallDir);
         if (paks is null) { ShowStatus("Pick your game install folder first.", StatusKind.Error); return; }
 
@@ -622,7 +622,7 @@ internal sealed class MainForm : ThemedForm
         if (extraArgs is not null) args.AddRange(extraArgs);
 
         ResetPreview();
-        ShowStatus("Extracting into " + runOut + " — large selections can take a long time.", StatusKind.Busy);
+        ShowStatus("Extracting into " + runOut + ", large selections can take a long time.", StatusKind.Busy);
         _previewCard.Note = "";
         var r = await _runner.RunAsync(args);
         if (!r.Started) { ShowStatus(r.StartError!, StatusKind.Error); return; }
@@ -633,7 +633,7 @@ internal sealed class MainForm : ThemedForm
         else if (complete is not null && r.ExitCode == 0)
         {
             _progress.SetProgress(1, 1);
-            ShowStatus("Done — " + complete.Split("] ")[^1] + Environment.NewLine + runOut, StatusKind.Success);
+            ShowStatus("Done, " + complete.Split("] ")[^1] + Environment.NewLine + runOut, StatusKind.Success);
         }
         else
             ShowStatus($"Finished with errors (exit code {r.ExitCode}). See the Activity log and export.log in " + runOut, StatusKind.Error);
@@ -681,7 +681,7 @@ internal sealed class MainForm : ThemedForm
 
     // ------------------------------------------------------------------ log + progress pump
 
-    // Drain queued exporter lines in bounded batches and refresh progress once per tick —
+    // Drain queued exporter lines in bounded batches and refresh progress once per tick,
     // keeps the message pump responsive at any exporter throughput.
     private void OnUiTick(object? sender, EventArgs e)
     {
@@ -712,13 +712,13 @@ internal sealed class MainForm : ThemedForm
 
         string status;
         if (p.ReadingActive)
-            status = $"Reading packages — {done:N0} of {total:N0} scanned, {Interlocked.Read(ref p.ReadingWritten):N0} exported";
+            status = $"Reading packages, {done:N0} of {total:N0} scanned, {Interlocked.Read(ref p.ReadingWritten):N0} exported";
         else if (p.ScanMode)
-            status = $"Scanning packages (class check) — {done:N0} of {total:N0}";
+            status = $"Scanning packages (class check), {done:N0} of {total:N0}";
         else if (p.AudioMode)
-            status = $"Converting audio via vgmstream — {done:N0} of {total:N0} media files";
+            status = $"Converting audio via vgmstream, {done:N0} of {total:N0} media files";
         else
-            status = $"Extracting — {done:N0} of {total:N0} assets" +
+            status = $"Extracting, {done:N0} of {total:N0} assets" +
                      (foundTotal > 0 ? $" · {foundDone:N0}/{foundTotal:N0} images found in pak {pakDone}/{pakTotal}"
                       : pakTotal > 0 ? $" · pak {pakDone}/{pakTotal} ({p.PakName})" : "");
         ShowStatus(status, StatusKind.Busy);
@@ -779,7 +779,7 @@ internal sealed class MainForm : ThemedForm
         _btnOpenPreview.Enabled = false;
     }
 
-    // Show the newest written file at most twice a second (3D models every 3 s — loading a
+    // Show the newest written file at most twice a second (3D models every 3 s, loading a
     // mesh is far heavier than an image, and a run can write several per second).
     private void MaybeSwapPreview()
     {

@@ -16,7 +16,7 @@ internal static class ExportPipeline
             onlyPackages = ChangedPackages(provider, o);
             if (onlyPackages.Count == 0)
             {
-                Log.Information("Nothing was added or changed since that snapshot — nothing to export.");
+                Log.Information("Nothing was added or changed since that snapshot, nothing to export.");
                 return;
             }
         }
@@ -46,7 +46,7 @@ internal static class ExportPipeline
         var tmFiles = q.TexMeshFiles;
 
         if (tmFiles.Count > 0)
-            Log.Information("Found {Count} class-check candidates — loading and writing in bounded chunks.", tmFiles.Count);
+            Log.Information("Found {Count} class-check candidates, loading and writing in bounded chunks.", tmFiles.Count);
 
         if (imagesOnly)
         {
@@ -68,7 +68,7 @@ internal static class ExportPipeline
         if (skipped.Count > 0)
             Log.Information("{Count} assets skipped due to missing mappings or load errors", skipped.Count);
         if (q.PayloadSkips > 0)
-            Log.Information("Skipped {Count} payload companion files (.uexp/.ubulk/.uptnl) — " +
+            Log.Information("Skipped {Count} payload companion files (.uexp/.ubulk/.uptnl), " +
                             "their bytes ship inside the raw dumps of their packages.", q.PayloadSkips);
 
         if (o.DryRun)
@@ -165,7 +165,7 @@ internal static class ExportPipeline
             // in the images pipeline asks for.
             exportHdrTexturesAsHdr: false,
             exportAllTextureMips: false,
-            // Nanite mode — "only" (default) exports the high-detail Nanite mesh
+            // Nanite mode, "only" (default) exports the high-detail Nanite mesh
             // decoded from the cluster pages and falls back to the regular LODs when
             // a mesh has none. --nanite off restores the old LOD-0-only behaviour;
             // "first" additionally keeps the regular LODs as extra _LODn files.

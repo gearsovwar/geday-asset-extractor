@@ -54,7 +54,7 @@ internal sealed class RunProgress
         PreviewDirty = false;
     }
 
-    /// <summary>Progress only ever moves forward within a run — a later "written"-style
+    /// <summary>Progress only ever moves forward within a run, a later "written"-style
     /// report must never drag back a bar the reading counter already pushed up.</summary>
     public static void SetMax(ref long field, long value)
     {
@@ -75,7 +75,7 @@ internal sealed class ExporterRunner
     // mismatch on the pipe can never silently break the progress readout.
     private static readonly Regex RxReading = new(@"Reading chunks: (\d+)/(\d+) \([\d.]+%\) \S+ (\d+) written", RegexOptions.Compiled);
     private static readonly Regex RxPak = new(@"\[pak (\d+)/(\d+): ([^\]\s]+)(?: (\d+)/(\d+))?\]", RegexOptions.Compiled);
-    // "Wrote <path> (12.3 MB)" — group 1 = path (may contain spaces), group 2 = size.
+    // "Wrote <path> (12.3 MB)", group 1 = path (may contain spaces), group 2 = size.
     private static readonly Regex RxWrote = new(@"\bWrote (.+?) \((\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB))\)\s*$", RegexOptions.Compiled);
 
     // A runaway producer must never make the UI chase an unbounded backlog.
@@ -119,13 +119,13 @@ internal sealed class ExporterRunner
 
     /// <summary>
     /// Runs the exporter with <paramref name="args"/>. <paramref name="onLine"/> sees every
-    /// stdout/stderr line on a background thread. Never throws for process problems — a
+    /// stdout/stderr line on a background thread. Never throws for process problems, a
     /// failed start comes back as <see cref="RunResult.StartError"/>.
     /// </summary>
     public async Task<RunResult> RunAsync(IReadOnlyList<string> args, Action<string>? onLine = null)
     {
         if (_process is not null)
-            return RunResult.NotStarted("Another run is already active — stop it first.");
+            return RunResult.NotStarted("Another run is already active, stop it first.");
 
         var exe = FindExporter();
         if (exe is null)
@@ -274,7 +274,7 @@ internal sealed class ExporterRunner
                 }
                 p.Updated = true;
             }
-            return; // drives the bar only — not part of the readable log
+            return; // drives the bar only, not part of the readable log
         }
 
         if (line.Contains("Export complete"))
