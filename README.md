@@ -63,9 +63,8 @@ These are not in the zip: Oodle is proprietary (RAD/Epic) and can't be redistrib
 fallback is disabled in this build on purpose.
 
 - `oodle-data-shared.dll` (Windows) or `liboodle-data-shared.so` (Linux). This one is required.
-  Ships inside most Unreal Engine games, so copy it from any UE5 title you own (look next to the
-  game's exe or in its `Engine/Binaries`), or from E-Day's own files. The engine's
-  `oo2core_9_win64.dll` works too. Prebuilt copies live at
+  Some UE games ship `oo2core_9_win64.dll` next to their exe, so you might already have a copy
+  (that filename works too). Otherwise grab a prebuilt one from
   [WorkingRobot/OodleUE releases](https://github.com/WorkingRobot/OodleUE/releases).
 - `zlib-ng2.dll` (Windows) or `libz-ng.so` (Linux). Only needed for zlib-compressed chunks. Grab it
   from the [Zlib-ng.NET releases](https://github.com/NotOfficer/Zlib-ng.NET/releases).

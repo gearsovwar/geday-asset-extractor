@@ -3,13 +3,17 @@ namespace GedayExporter.Mounting;
 /// <summary>Opens the game's IoStore containers (plus any --mod folders) with CUE4Parse.</summary>
 internal static class GameMount
 {
-    /// <summary>Initializes the decompressors (all shipped with the app; nothing is ever
-    /// downloaded) and mounts <paramref name="gameDir"/>. Mappings are attached afterwards by
-    /// <see cref="Mappings"/>.</summary>
+    /// <summary>Initializes the decompressors and mounts <paramref name="gameDir"/>. The native
+    /// Oodle/zlib-ng codecs are user-supplied (see the README); we look for them next to the exe
+    /// first so a CLI run from any working directory finds them, then fall back to the current
+    /// directory. Mappings are attached afterwards by <see cref="Mappings"/>.</summary>
     public static async Task<DefaultFileProvider> MountAsync(string gameDir, IReadOnlyList<string> modDirs)
     {
-        await ZlibHelper.InitializeAsync();
-        await OodleHelper.InitializeAsync();
+        await ZlibHelper.InitializeAsync(NextToExe(ZlibHelper.DllName));
+        await OodleHelper.InitializeAsync(NextToExe(
+            OperatingSystem.IsWindows()
+                ? [OodleHelper.OodleFileName, OodleHelper.OODLE_NAME_OLD]
+                : [OodleHelper.OodleFileName]));
 
         var provider = new DefaultFileProvider(gameDir, SearchOption.AllDirectories, new VersionContainer(EGame.GAME_GearsofWarEDay), StringComparer.OrdinalIgnoreCase);
         provider.ReadScriptData = true;   // enable blueprint bytecode / event graph export
@@ -35,5 +39,17 @@ internal static class GameMount
         }
 
         return provider;
+    }
+
+    /// <summary>Returns the full path of the first <paramref name="names"/> found next to the exe,
+    /// or null so the codec helper falls back to its own lookup (native feature, then CWD).</summary>
+    private static string? NextToExe(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, name);
+            if (File.Exists(path)) return path;
+        }
+        return null;
     }
 }
