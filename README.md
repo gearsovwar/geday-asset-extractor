@@ -149,10 +149,6 @@ Code layout:
 E-Day-specific parsing fixes. Set `CUE4PARSE_SKIP_NATIVE=true` to skip its optional C++ natives,
 which the exporter doesn't use.
 
-Releases: push a tag like `v1.3.0` and the GitHub Actions workflow builds, smoke-tests, bundles
-vgmstream and attaches the zip to the release. The version comes from `Directory.Build.props`, or
-from the tag in CI.
-
 ## Reporting problems
 
 Include `gui.log` (Settings → About → *Open logs folder*), the `export.log` of the failing run, and
