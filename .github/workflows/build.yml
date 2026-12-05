@@ -52,7 +52,9 @@ jobs:
 
       - name: Docs into the package
         shell: pwsh
-        run: Copy-Item README.md, THIRD_PARTY_NOTICES.md, CHANGELOG.md -Destination publish
+        run: |
+          Copy-Item README.md, PRIVACY.md, LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md -Destination publish
+          Copy-Item docs -Destination publish/docs -Recurse
 
       - name: Smoke test the exporter
         shell: pwsh
