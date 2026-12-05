@@ -146,8 +146,7 @@ Code layout:
 | `geday-exporter.Tests/` | Unit tests |
 
 `CUE4Parse-src/` is a fork of [FabianFG/CUE4Parse](https://github.com/FabianFG/CUE4Parse) with
-E-Day-specific parsing fixes. Set `CUE4PARSE_SKIP_NATIVE=true` to skip its optional C++ natives,
-which the exporter doesn't use.
+E-Day-specific parsing fixes. Set `CUE4PARSE_SKIP_NATIVE=true` to skip its optional C++ natives.
 
 ## Reporting problems
 
