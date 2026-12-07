@@ -1,3 +1,4 @@
+using Geday.Shared;
 using GedayGui.Controls;
 using GedayGui.Core;
 using GedayGui.Preview;
@@ -697,6 +698,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
             // Preview animations as a playable animated-skeleton .glb (the viewer can't show
             // a .ueanim). Harmless for non-animation assets.
             args.Add("--anim-preview");
+            AddWeaponTextureSize(args, path);
             args.Add("--filter");
             args.Add(path);
             r = await _owner.Runner.RunAsync(args);
@@ -750,14 +752,93 @@ internal sealed class BrowseTreeDialog : ThemedForm
         // to play it on a bare skeleton or on a chosen character body mesh.
         if (item.Kind == PreviewKind.Model && GlbHasAnimation(file))
         {
-            var choices = BuildAnimMeshChoices();
+            var choices = BuildAnimMeshChoices(path);
             PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · animation",
                 choices, mesh => RebuildAnimPreviewAsync(path, mesh, bigOut));
+        }
+        // GeometryCollection weapons (destruction meshes): offer a "Skin:" dropdown of the real
+        // Versus weapon skins (Golden, Acidic, Eclipse, ...) that swap the weapon's materials.
+        else if (item.Kind == PreviewKind.Model && IsGeometryCollection(path)
+                 && BuildGcSkinChoices(path) is { Count: > 1 } skinChoices)
+        {
+            PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · {source}",
+                skinChoices, skin => RebuildGcSkinAsync(path, skin, bigOut), "Skin:");
         }
         else
         {
             PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · {source}");
         }
+    }
+
+    private static bool IsGeometryCollection(string path) =>
+        path.Contains("GeometryCollection", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Pin the weapon-skin preview texture size from the dedicated setting. BaseArgs omits
+    /// --mesh-texture-size (that setting is for batch exports), so weapon GC previews would otherwise
+    /// use the exporter's 2048 default. 0 = full size, which the exporter accepts.</summary>
+    private void AddWeaponTextureSize(List<string> args, string path)
+    {
+        if (!IsGeometryCollection(path)) return;
+        args.Add("--mesh-texture-size");
+        args.Add(_owner.Settings.WeaponTextureSize.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The Versus weapon skins for this weapon, as a preview "Skin:" list. Skins live at
+    /// ".../Weapons/Skins/&lt;Skin&gt;/WS_&lt;Weapon&gt;_&lt;Skin&gt;"; the weapon token is the GC's
+    /// weapon folder (e.g. "Shotgun"). First entry is the default (no skin). Index-only, no loading.</summary>
+    private List<PreviewForm.AnimMeshChoice> BuildGcSkinChoices(string gcPath)
+    {
+        var choices = new List<PreviewForm.AnimMeshChoice> { new("Default (as shipped)", null) };
+
+        // GC lives in ".../Weapons/<Faction>/<Weapon>/<Variant>/<file>"; the weapon folder is two up.
+        var dir = gcPath.Contains('/') ? gcPath[..gcPath.LastIndexOf('/')] : gcPath;
+        if (!dir.Contains('/')) return choices;
+        var weaponDir = dir[..dir.LastIndexOf('/')];
+        var token = weaponDir.Contains('/') ? weaponDir[(weaponDir.LastIndexOf('/') + 1)..] : weaponDir;
+        if (token.Length == 0) return choices;
+
+        var prefix = "WS_" + token + "_";
+        var skins = _index.Values.SelectMany(v => v)
+            .Where(a => a.Path.Contains("/Weapons/Skins/", StringComparison.OrdinalIgnoreCase)
+                        && a.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        && a.Name.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase))
+            .Select(a => a.Path)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (var s in skins)
+        {
+            var name = Path.GetFileNameWithoutExtension(s);
+            var label = name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? name[prefix.Length..] : name;
+            choices.Add(new PreviewForm.AnimMeshChoice(label,
+                s.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase) ? s[..^7] : s));
+        }
+        return choices;
+    }
+
+    private async Task<PreviewItem?> RebuildGcSkinAsync(string gcPath, string? skinPath, string outDir)
+    {
+        if (_owner.Runner.IsRunning && !_thumbRun) return null;
+        if (_thumbRun) { _owner.Runner.Stop(); for (int i = 0; i < 40 && _owner.Runner.IsRunning; i++) await Task.Delay(50); }
+
+        Directory.CreateDirectory(outDir);
+        try
+        {
+            foreach (var old in Directory.EnumerateFiles(outDir, "*.glb", SearchOption.AllDirectories))
+                try { File.Delete(old); } catch { /* may be locked by the viewer; ignore */ }
+        }
+        catch { }
+
+        var args = BaseArgs(outDir);
+        args.Add("--filter"); args.Add(gcPath);
+        AddWeaponTextureSize(args, gcPath);
+        if (!string.IsNullOrEmpty(skinPath)) { args.Add("--gc-skin"); args.Add(skinPath); }
+
+        var r = await _owner.Runner.RunAsync(args);
+        if (!r.Started || r.ExitCode != 0 || !Directory.Exists(outDir)) return null;
+        var glb = PreviewItem.BestOf(Directory.EnumerateFiles(outDir, "*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)));
+        return glb is null ? null : PreviewItem.FromFile(glb);
     }
 
     private static bool GlbHasAnimation(string path)
@@ -775,19 +856,34 @@ internal sealed class BrowseTreeDialog : ThemedForm
         catch { return false; }
     }
 
-    /// <summary>Character body meshes found by path convention, for the preview "View as:" list.
-    /// Reads the already-built file index only, no loading.</summary>
-    private List<PreviewForm.AnimMeshChoice> BuildAnimMeshChoices()
+    private const int MaxAnimMeshChoices = 120;
+
+    /// <summary>Meshes to offer in the preview "View as:" list for the given animation. Prefers the
+    /// skeleton index (only meshes that actually share the clip's skeleton, doors/props included);
+    /// falls back to the character-body name heuristic when the index hasn't been built yet.</summary>
+    private List<PreviewForm.AnimMeshChoice> BuildAnimMeshChoices(string animPath)
     {
+        var choices = new List<PreviewForm.AnimMeshChoice> { new("Skeleton only", null) };
+
+        var idx = SkeletonIndexFile.Load(SkeletonIndexFile.PathIn(AppInfo.CacheDir));
+        if (idx is not null)
+        {
+            // Index built: trust it. An empty result means nothing shares the skeleton, so the
+            // list is just "Skeleton only" rather than a pile of meshes that would T-pose.
+            foreach (var m in idx.CompatibleMeshes(animPath).Take(MaxAnimMeshChoices))
+                choices.Add(new PreviewForm.AnimMeshChoice(Path.GetFileNameWithoutExtension(m.Name), m.Path));
+            return choices;
+        }
+
+        // No index yet: fall back to the old name heuristic so the feature still works. Build the
+        // skeleton index (header button) for accurate, update-proof matches.
         var bodies = _index.Values.SelectMany(v => v)
             .Where(IsCharacterBodyMesh)
             .Select(a => a.Path)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-            .Take(120)
+            .Take(MaxAnimMeshChoices)
             .ToList();
-
-        var choices = new List<PreviewForm.AnimMeshChoice> { new("Skeleton only", null) };
         foreach (var b in bodies)
             choices.Add(new PreviewForm.AnimMeshChoice(Path.GetFileNameWithoutExtension(b), b));
         return choices;
