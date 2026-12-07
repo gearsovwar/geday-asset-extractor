@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.4.0
+
+### Weapons
+- **Weapon meshes that only ship as destruction geometry now export.** Several weapons exist
+  only as a Chaos GeometryCollection with no standard mesh; these now decode to a textured `.glb`
+  (Nanite geometry, packed normal/metallic/roughness unpacked, dielectric materials so albedo
+  shows). CLI: `--gc-material <path>` / `--gc-skin <path>`.
+- **Weapon skin preview.** Previewing a GeometryCollection weapon in the pak browser shows a
+  **Skin:** dropdown of the real Versus weapon skins (Golden, Acidic, Eclipse, ...), built live
+  from the pak index and re-baked onto the model. Dynamic: new skins in a later build appear on
+  the next browse.
+- **Weapon skin texture size** is its own setting (Settings → Output → Weapon skin textures:
+  1024 / 2048 / 4096 / Full), separate from the general mesh-texture size, which did not reach
+  the preview path. 4096 and Full get heavy (a gun can pass 80 MB at 4096).
+
+### Animations
+- **Skeleton compatibility index.** "Build skeleton index" (header button) scans the paks once and
+  records which skeleton every skeletal mesh and animation uses, so the animation preview's
+  **View as:** list offers only characters a clip can actually play on. Re-run after a game update
+  to pick up new characters. CLI: `--skeleton-index`.
+
+### Platforms
+- **Xbox / Microsoft Store builds are detected.** Pak discovery now matches `pakchunk*.utoc`
+  regardless of the `-Windows` / `-WinGDK` suffix and accepts any folder that holds containers,
+  so the GDK install layout resolves without pointing straight at `Paks`.
+
+### Oodle
+- The app now checks on startup for the files the exporter needs and warns (without blocking) when
+  the user-supplied Oodle DLL or a bundled native is missing, naming the impact and the fix.
+- README and third-party notices rewritten: Oodle is proprietary and user-supplied, needed for most
+  of E-Day's Oodle-compressed content, with clear instructions on where to get it. Added an
+  Animations section to the README.
+
 ## 1.3.0
 
 ### New look
