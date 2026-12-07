@@ -51,37 +51,48 @@ update touched:
 ## Download
 
 Grab the latest `EDay-Extractor-<version>-win-x64.zip` from **Releases**, unzip it anywhere and run
-`geday-gui.exe`. It's self-contained, so you don't need to install .NET. Keep all the files together:
-the GUI drives `geday-exporter.exe` next to it, and audio decoding uses the bundled `vgmstream` folder.
+`geday-gui.exe`. It's self-contained (no .NET install). Keep every file together: the GUI drives
+`geday-exporter.exe` next to it, audio decoding uses the bundled `vgmstream` folder, and animations
+use the bundled `CUE4Parse-Natives.dll`. Nothing is fetched at runtime.
 
-It doesn't download anything, ever. Nothing is fetched at runtime.
+## Oodle (you supply this, needed for most assets)
 
-## Decompression libraries (you supply these)
+A lot of E-Day's content is Oodle-compressed. Oodle is proprietary (Epic/RAD) and can't be shipped, so
+you add it yourself: put `oodle-data-shared.dll` next to `geday-exporter.exe`. Without it those assets
+fail with `Oodle decompression failed` in `export.log` (the uncompressed and LZ4 assets still extract).
 
-E-Day's containers are compressed, so you need the matching native codec next to `geday-exporter.exe`.
-These are not in the zip: Oodle is proprietary (RAD/Epic) and can't be redistributed, and the download
-fallback is disabled in this build on purpose.
+Where to get it:
 
-- `oodle-data-shared.dll` (Windows) or `liboodle-data-shared.so` (Linux). This one is required.
-  Some UE games ship `oo2core_9_win64.dll` next to their exe, so you might already have a copy
-  (that filename works too). Otherwise grab a prebuilt one from
-  [WorkingRobot/OodleUE releases](https://github.com/WorkingRobot/OodleUE/releases).
-- `zlib-ng2.dll` (Windows) or `libz-ng.so` (Linux). Only needed for zlib-compressed chunks. Grab it
-  from the [Zlib-ng.NET releases](https://github.com/NotOfficer/Zlib-ng.NET/releases).
-
-Drop them next to the exe and you're set. If Oodle is missing you'll see decompression errors in
-`export.log` and most assets will fail to read.
+- Copy it from a UE5 game you own (look next to the game's exe; the engine's `oo2core_9_win64.dll`
+  works too).
+- Or download a prebuilt one from [WorkingRobot/OodleUE](https://github.com/WorkingRobot/OodleUE/releases).
 
 ## Quick start
 
-1. Point it at the game's install folder. It finds the `Paks` folder on its own.
-2. Pick a `Mappings.usmap` (or `.jmap`) made for *your* build of the game. Mappings aren't included,
-   you generate them with a UE runtime dumper against your own install.
-3. Hit Verify (F5). Green means that mappings file parses this build.
-4. Pick the asset types you want, optionally a path filter like `characters/hero/`, then Extract
-   (Ctrl+E).
+1. Download the latest zip from **Releases** and unzip it anywhere. Keep every file together.
+2. Get `oodle-data-shared.dll` (see **Oodle** above) and drop it next to `geday-exporter.exe`.
+3. Run `geday-gui.exe`.
+4. **Game folder**: click *Browse* next to Game install and pick your E-Day folder (the one that
+   contains `Paks`).
+5. **Mappings**: point the Mappings field at a `Mappings.usmap` for *your* build. Mappings aren't
+   included; generate one with a UE runtime dumper against your own install.
+6. Press **Verify mappings** (F5). Green means the mappings fit this build.
+7. Tick the asset types you want (Textures, Meshes, Audio, Animations, ...), optionally set a path
+   filter like `characters/`, then press **Extract** (Ctrl+E).
+8. Files land in a timestamped folder under your output folder; open it from the GUI.
 
 Shortcuts: `Ctrl+E` extract · `F5` verify · `Ctrl+B` browse pak · `Ctrl+,` settings.
+
+### Animations
+
+Skeletal animations export as `.ueanim` (or `.psa` with `--anim-format actorx`), ready for Blender.
+Tick "Animations", or pass `--animations`. The ACL decoder they need (`CUE4Parse-Natives.dll`) ships
+in the zip, so they work out of the box.
+
+To preview one, open the pak browser (Ctrl+B) and double-click a clip: it plays in the viewer with a
+scrubber. The preview's **"View as:"** dropdown plays it on a bare skeleton or baked onto a character
+body (COG, Hero, Civilian, biped Locust), matched by bone name. Preview is viewer-only; to keep the
+file, tick the animation and Export it.
 
 ## Command line
 
