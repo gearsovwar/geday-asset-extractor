@@ -32,6 +32,9 @@ internal sealed class GuiSettings
     /// -1 = don't embed textures at all.</summary>
     public int MeshTextureSize { get; set; } = 2048;
     public bool NaniteMeshes { get; set; } = true;
+    /// <summary>High-detail animation preview: bakes the full LOD0 mesh with 1024px textures
+    /// (slower, larger) instead of the fast reduced-LOD / 512px version.</summary>
+    public bool AnimPreviewHighQuality { get; set; }
     /// <summary>Also lay audio out under its Wwise event names (AudioByEvent folder).</summary>
     public bool AudioNames { get; set; } = true;
 

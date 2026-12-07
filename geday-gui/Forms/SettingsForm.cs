@@ -217,6 +217,12 @@ internal sealed class SettingsForm : ThemedForm
                        "low-poly game LOD. Files are noticeably bigger; untick to get the classic LOD meshes. " +
                        "Meshes without Nanite are exported the same way either way."));
 
+        var animHq = new ToggleSwitch("High-detail animation preview", _s.AnimPreviewHighQuality);
+        animHq.CheckedChanged += (_, _) => { _s.AnimPreviewHighQuality = animHq.Checked; _s.Save(); };
+        Add(body, animHq);
+        Add(body, Hint("When you preview an animation on a character, bake the full-detail mesh with larger textures. " +
+                       "Sharper but slower to load and switch. Off uses a lighter, quicker preview."));
+
         var audioNames = new ToggleSwitch("Also name audio after its game events (AudioByEvent folder)", _s.AudioNames);
         audioNames.CheckedChanged += (_, _) => { _s.AudioNames = audioNames.Checked; _s.Save(); };
         Add(body, audioNames);
