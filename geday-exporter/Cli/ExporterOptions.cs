@@ -65,6 +65,20 @@ internal sealed class ExporterOptions
     public bool DumpJson { get; private set; }
     public bool DumpMeta { get; private set; }
 
+    /// <summary>--skeleton-index: scan every package, record each skeletal mesh's and animation's
+    /// skeleton + bones into skeleton-index.json so the GUI's animation viewer can offer only
+    /// compatible meshes. Discovery is dynamic: new characters in a future build appear on a rescan.</summary>
+    public bool SkeletonIndex { get; private set; }
+
+    /// <summary>--gc-material &lt;path&gt;: override the material applied to a GeometryCollection export
+    /// with this material (a weapon "skin"/variant). Only affects GeometryCollection assets.</summary>
+    public string? GcMaterial { get; private set; }
+
+    /// <summary>--gc-skin &lt;path&gt;: apply a weapon skin (a TCNamedSkin "WS_..." asset) to a
+    /// GeometryCollection export. Its SPE_SetWeaponMaterial Base/Mods/Scope materials replace the
+    /// weapon's per-section materials. Only affects GeometryCollection assets.</summary>
+    public string? GcSkin { get; private set; }
+
     // ---- build comparison
     /// <summary>--snapshot &lt;file&gt;: record every file's size and hash for later comparison.</summary>
     public string? SnapshotPath { get; private set; }
@@ -240,6 +254,15 @@ internal sealed class ExporterOptions
                     break;
                 case "--dump-meta":
                     o.DumpMeta = true;
+                    break;
+                case "--skeleton-index":
+                    o.SkeletonIndex = true;
+                    break;
+                case "--gc-material":
+                    o.GcMaterial = Value(ref i);
+                    break;
+                case "--gc-skin":
+                    o.GcSkin = Value(ref i);
                     break;
                 case "--filter":
                 case "-f":
