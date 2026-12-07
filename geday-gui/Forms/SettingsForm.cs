@@ -210,6 +210,28 @@ internal sealed class SettingsForm : ThemedForm
                        "real look. Full size can be 25 MB+ per part; 2048 makes 4K-textured parts about a quarter of that. " +
                        "Texture exports always write full-size PNGs."));
 
+        Add(body, new FieldLabel("WEAPON SKIN TEXTURES"));
+        var weapRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = new Padding(0, 0, 0, 4) };
+        var weapChoices = new (string Label, int Size)[] { ("1024", 1024), ("2048", 2048), ("4096", 4096), ("Full", 0) };
+        var weapChips = new List<ChipToggle>();
+        foreach (var (label, size) in weapChoices)
+        {
+            var chip = new ChipToggle(label, _s.WeaponTextureSize == size) { Dock = DockStyle.None, Width = 80 };
+            chip.Click += (_, _) =>
+            {
+                for (var i = 0; i < weapChips.Count; i++)
+                    weapChips[i].Checked = weapChoices[i].Size == size;
+                _s.WeaponTextureSize = size;
+                _s.Save();
+            };
+            weapChips.Add(chip);
+            weapRow.Controls.Add(chip);
+        }
+        Add(body, weapRow);
+        Add(body, Hint("Sharpness of the weapon skin preview (the \"Skin:\" dropdown on a GeometryCollection weapon). " +
+                       "The general mesh-texture size above doesn't reach this preview, so pick here. 4096 is crisp but " +
+                       "heavy; Full can be 50 MB+ per gun."));
+
         var nanite = new ToggleSwitch("Export high-detail (Nanite) meshes", _s.NaniteMeshes);
         nanite.CheckedChanged += (_, _) => { _s.NaniteMeshes = nanite.Checked; _s.Save(); };
         Add(body, nanite);
