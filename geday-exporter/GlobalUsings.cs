@@ -20,6 +20,7 @@ global using CUE4Parse.UE4.Assets.Exports.Material;
 global using CUE4Parse.UE4.Assets.Exports.StaticMesh;
 global using CUE4Parse.UE4.Assets.Exports.SkeletalMesh;
 global using CUE4Parse.UE4.Assets.Exports.Animation;
+global using CUE4Parse.UE4.Assets.Exports.GeometryCollection;
 global using CUE4Parse.UE4.Objects.Core.Misc;
 global using CUE4Parse.UE4.Objects.Engine;
 global using CUE4Parse.UE4.Versions;
