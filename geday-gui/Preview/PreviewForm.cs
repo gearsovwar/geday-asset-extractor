@@ -9,8 +9,19 @@ namespace GedayGui.Preview;
 internal sealed class PreviewForm : ThemedForm
 {
     private readonly PreviewPane _pane = new(compact: false) { Dock = DockStyle.Fill };
+    private readonly ProgressBar _busy = new()
+    {
+        Dock = DockStyle.Top, Height = 5, Style = ProgressBarStyle.Marquee,
+        MarqueeAnimationSpeed = 28, Visible = false,
+    };
 
-    private PreviewForm(PreviewItem item, string? folder, string? note)
+    /// <summary>Options for the "view animation on..." dropdown: a label and the mesh path to bake
+    /// onto (null = bare skeleton). Paired with a rebuild callback that re-exports and returns the
+    /// new preview item.</summary>
+    public sealed record AnimMeshChoice(string Label, string? MeshPath);
+
+    private PreviewForm(PreviewItem item, string? folder, string? note,
+        IReadOnlyList<AnimMeshChoice>? animChoices, Func<string?, Task<PreviewItem?>>? rebuild)
     {
         SuspendLayout();
         Text = "Preview, " + item.Name;
@@ -46,6 +57,53 @@ internal sealed class PreviewForm : ThemedForm
         bottom.Controls.Add(info, 0, 0);
 
         var buttons = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = Padding.Empty };
+        if (animChoices is { Count: > 0 } && rebuild is not null)
+        {
+            var combo = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, DropDownWidth = 460,
+                Margin = new Padding(0, 0, 8, 0), FlatStyle = FlatStyle.Flat,
+                DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 20,
+                BackColor = ThemeManager.P.Input, ForeColor = ThemeManager.P.Text,
+            };
+            // Owner-draw so the item text is readable on the dark theme (a plain DropDownList
+            // renders its list items with system colors and they come out invisible / as blobs).
+            combo.DrawItem += (_, e) =>
+            {
+                if (e.Index < 0) return;
+                var selected = (e.State & DrawItemState.Selected) != 0;
+                using var bg = new SolidBrush(selected ? ThemeManager.P.Accent : ThemeManager.P.Input);
+                e.Graphics.FillRectangle(bg, e.Bounds);
+                using var fg = new SolidBrush(selected ? ThemeManager.P.OnAccent : ThemeManager.P.Text);
+                e.Graphics.DrawString(combo.Items[e.Index].ToString(), e.Font ?? combo.Font, fg,
+                    e.Bounds.X + 4, e.Bounds.Y + 2);
+            };
+            foreach (var c in animChoices) combo.Items.Add(c.Label);
+            combo.SelectedIndex = 0;
+            combo.SelectedIndexChanged += async (_, _) =>
+            {
+                if (_rebuilding) return;
+                _rebuilding = true;
+                combo.Enabled = false;
+                var choice = animChoices[combo.SelectedIndex];
+                var prevText = Text;
+                Text = "Preview, rendering " + choice.Label + "…";
+                _busy.Visible = true;
+                try
+                {
+                    var next = await rebuild(choice.MeshPath);
+                    if (!IsDisposed && next is not null) _pane.Show(next);
+                    else if (!IsDisposed)
+                        MessageBox.Show(this, "Couldn't render on " + choice.Label +
+                            ". It may use an incompatible skeleton, or the exporter is busy. See the main window's Activity log.",
+                            "Preview", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex) { AppLog.Warn("anim preview rebuild failed: " + ex.Message); }
+                finally { if (!IsDisposed) { combo.Enabled = true; Text = prevText; _busy.Visible = false; } _rebuilding = false; }
+            };
+            buttons.Controls.Add(new MutedLabel("View as:") { Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 6, 0) });
+            buttons.Controls.Add(combo);
+        }
         var show = new FlatButton("Show in folder");
         var close = new FlatButton("Close", ButtonKind.Primary) { DialogResult = DialogResult.OK, Margin = Padding.Empty };
         buttons.Controls.Add(show);
@@ -54,6 +112,7 @@ internal sealed class PreviewForm : ThemedForm
 
         Controls.Add(well);
         Controls.Add(bottom);
+        Controls.Add(_busy);
         CancelButton = close;
         close.Click += (_, _) => Close();
         show.Click += (_, _) => ShowInFolder(item.Path, folder);
@@ -63,9 +122,14 @@ internal sealed class PreviewForm : ThemedForm
         Shown += (_, _) => _pane.Show(item);
     }
 
+    private bool _rebuilding;
+
     /// <summary>Opens a preview window. Without the WebView2 runtime, images use the simple
-    /// image viewer instead. Non-modal: exports keep running while it's open.</summary>
-    public static void Open(IWin32Window owner, PreviewItem item, string? folder = null, string? note = null)
+    /// image viewer instead. Non-modal: exports keep running while it's open. When
+    /// <paramref name="animChoices"/>/<paramref name="rebuild"/> are given, a "View as:" dropdown
+    /// lets the user play an animation on a bare skeleton or on a chosen character mesh.</summary>
+    public static void Open(IWin32Window owner, PreviewItem item, string? folder = null, string? note = null,
+        IReadOnlyList<AnimMeshChoice>? animChoices = null, Func<string?, Task<PreviewItem?>>? rebuild = null)
     {
         if (!WebPreviewHost.RuntimeAvailable && item.Kind == PreviewKind.Image)
         {
@@ -74,7 +138,7 @@ internal sealed class PreviewForm : ThemedForm
             legacy.Show(owner);
             return;
         }
-        var f = new PreviewForm(item, folder, note);
+        var f = new PreviewForm(item, folder, note, animChoices, rebuild);
         f.FormClosed += (_, _) => f.Dispose();
         f.Show(owner);
     }

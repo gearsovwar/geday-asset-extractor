@@ -17,7 +17,7 @@ internal sealed class BrowseTreeDialog : ThemedForm
 
     private const int ExportBatchSize = 100;
     private const int MaxThumbsPerFolder = 250;
-    private static readonly string[] FileCats = { "--textures", "--meshes", "--audio", "--maps", "--images" };
+    private static readonly string[] FileCats = { "--textures", "--meshes", "--animations", "--audio", "--maps", "--images" };
 
     private readonly MainForm _owner;
     private readonly TreeView _tree = new()
@@ -694,6 +694,9 @@ internal sealed class BrowseTreeDialog : ThemedForm
         try
         {
             var args = BaseArgs(bigOut);
+            // Preview animations as a playable animated-skeleton .glb (the viewer can't show
+            // a .ueanim). Harmless for non-animation assets.
+            args.Add("--anim-preview");
             args.Add("--filter");
             args.Add(path);
             r = await _owner.Runner.RunAsync(args);
@@ -721,6 +724,18 @@ internal sealed class BrowseTreeDialog : ThemedForm
 
         if (file is null)
         {
+            // Animations export as .ueanim (for Blender) and can't be shown in the viewer.
+            // Give a useful note instead of a blank "nothing previewable".
+            bool producedAnim = Directory.Exists(bigOut) &&
+                Directory.EnumerateFiles(bigOut, "*", SearchOption.AllDirectories)
+                    .Any(f => f.EndsWith(".ueanim", StringComparison.OrdinalIgnoreCase)
+                           || f.EndsWith(".psa", StringComparison.OrdinalIgnoreCase));
+            if (producedAnim)
+            {
+                _status.Show("This is an animation. Animations can't be previewed here, " +
+                             "tick it and use Export to save the .ueanim (for Blender).", StatusKind.Neutral);
+                return;
+            }
             var note = !r.Started ? r.StartError! : r.ExitCode != 0
                 ? "The export failed, see the main window's Activity log."
                 : "This asset produced nothing previewable.";
@@ -730,7 +745,116 @@ internal sealed class BrowseTreeDialog : ThemedForm
 
         var item = PreviewItem.FromFile(file);
         _status.Show($"Preview open: {item.Name}", StatusKind.Neutral);
-        PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · {source}");
+
+        // If this is an animation (the preview glb carries a clip), offer a "View as:" dropdown
+        // to play it on a bare skeleton or on a chosen character body mesh.
+        if (item.Kind == PreviewKind.Model && GlbHasAnimation(file))
+        {
+            var choices = BuildAnimMeshChoices();
+            PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · animation",
+                choices, mesh => RebuildAnimPreviewAsync(path, mesh, bigOut));
+        }
+        else
+        {
+            PreviewForm.Open(this, item, bigOut, $"{Path.GetFileNameWithoutExtension(path)} · {source}");
+        }
+    }
+
+    private static bool GlbHasAnimation(string path)
+    {
+        try
+        {
+            using var fs = File.OpenRead(path);
+            using var br = new BinaryReader(fs);
+            if (br.ReadUInt32() != 0x46546C67u) return false; // "glTF"
+            br.ReadUInt32(); br.ReadUInt32();                 // version, total length
+            uint chunkLen = br.ReadUInt32(); br.ReadUInt32();  // JSON chunk length + type
+            var json = System.Text.Encoding.UTF8.GetString(br.ReadBytes((int)Math.Min(chunkLen, 8 * 1024 * 1024)));
+            return json.Contains("\"animations\"", StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Character body meshes found by path convention, for the preview "View as:" list.
+    /// Reads the already-built file index only, no loading.</summary>
+    private List<PreviewForm.AnimMeshChoice> BuildAnimMeshChoices()
+    {
+        var bodies = _index.Values.SelectMany(v => v)
+            .Where(IsCharacterBodyMesh)
+            .Select(a => a.Path)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .Take(120)
+            .ToList();
+
+        var choices = new List<PreviewForm.AnimMeshChoice> { new("Skeleton only", null) };
+        foreach (var b in bodies)
+            choices.Add(new PreviewForm.AnimMeshChoice(Path.GetFileNameWithoutExtension(b), b));
+        return choices;
+    }
+
+    // Reuse the ORIGINAL preview folder (already mapped to a working virtual host) for every
+    // re-bake. Mapping a brand-new folder after the page has loaded is what caused WebView2 to
+    // report "failed to fetch" for the mesh glb. Only the filename changes; the host stays good.
+    // Sub-parts, non-skeletal assets and non-biped creatures that shouldn't be preview targets.
+    private static readonly string[] BodyExclude =
+    {
+        "GeometryCollection", "GoreSkel", "GoreSettings", "GoreCollection", "MeshCapCollection",
+        "CtrlRig", "Skeleton", "_PPBP", "Hair", "Armor", "Chains", "_Guns", "ShoulderPad",
+        "Weakspot", "Geo_Crowd", "_Turret", "_Cine", "ProtoGP01",
+        // non-biped creatures (their skeletons won't match a biped clip)
+        "Brumak", "Corpser", "Reaver", "Nemacyst", "Nemecyst", "Ticker", "Wretch", "Seeder",
+        "Spore", "Flooder", "Snatcher", "Leviathan", "Kryll", "Bloodmount", "Serapede",
+        "Rockworm", "Polyp", "BroodShifter", "Animal", "Crow", "Rat",
+    };
+
+    /// <summary>True for a character skeletal mesh body worth offering as a preview target.
+    /// Covers COG/Hero/Civilian ("...Body_GP01") and biped Locust ("Locust_..._GP01"), by name and
+    /// size only (no loading). The real skeleton-compatibility check happens at bake time.</summary>
+    private static bool IsCharacterBodyMesh(AssetItem a)
+    {
+        if (a.Size <= 500_000 || !a.Path.Contains("/characters/", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var n = a.Name;
+        foreach (var ex in BodyExclude)
+            if (n.Contains(ex, StringComparison.OrdinalIgnoreCase)) return false;
+        // CamelCase "Body" = the humanoid body meshes; "_body_d/_nmr" lower-case names are textures.
+        if (n.Contains("Body", StringComparison.Ordinal)) return true;
+        // Locust characters are a single "Locust_<name>_GP01" skeletal mesh (no separate Body).
+        if (n.StartsWith("Locust_", StringComparison.OrdinalIgnoreCase)
+            && n.EndsWith("_GP01.uasset", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private async Task<PreviewItem?> RebuildAnimPreviewAsync(string animPath, string? meshPath, string outDir)
+    {
+        if (_owner.Runner.IsRunning && !_thumbRun) return null;
+        if (_thumbRun) { _owner.Runner.Stop(); for (int i = 0; i < 40 && _owner.Runner.IsRunning; i++) await Task.Delay(50); }
+
+        Directory.CreateDirectory(outDir);
+        // Clear old preview glbs so there's exactly one to pick afterwards.
+        try
+        {
+            foreach (var old in Directory.EnumerateFiles(outDir, "*.glb", SearchOption.AllDirectories))
+                try { File.Delete(old); } catch { /* may be locked by the viewer; ignore */ }
+        }
+        catch { }
+
+        var args = BaseArgs(outDir);
+        args.Add("--anim-preview");
+        if (!string.IsNullOrEmpty(meshPath))
+        {
+            args.Add("--anim-mesh"); args.Add(meshPath);
+            args.Add("--anim-quality"); args.Add(_owner.Settings.AnimPreviewHighQuality ? "high" : "fast");
+        }
+        args.Add("--filter");
+        args.Add(animPath);
+
+        var r = await _owner.Runner.RunAsync(args);
+        if (!r.Started || r.ExitCode != 0 || !Directory.Exists(outDir)) return null;
+        var glb = PreviewItem.BestOf(Directory.EnumerateFiles(outDir, "*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)));
+        return glb is null ? null : PreviewItem.FromFile(glb);
     }
 
     private void SetUiBusy(bool b)
