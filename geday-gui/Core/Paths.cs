@@ -28,8 +28,10 @@ internal static class Paths
         }
     }
 
+    // Any platform's IoStore containers: Steam is "pakchunk*-Windows.utoc", the Xbox/Microsoft
+    // Store (GDK) build is "pakchunk*-WinGDK.utoc". Match the suffix-agnostic form so both are found.
     private static bool HasContainers(string dir) =>
-        Directory.EnumerateFiles(dir, "pakchunk*-Windows.utoc").Any();
+        Directory.EnumerateFiles(dir, "pakchunk*.utoc").Any();
 
     private static string? SearchForPaks(string dir, int depth)
     {
@@ -38,8 +40,9 @@ internal static class Paths
         {
             foreach (var sub in Directory.EnumerateDirectories(dir))
             {
-                if (Path.GetFileName(sub).Equals("Paks", StringComparison.OrdinalIgnoreCase) && HasContainers(sub))
-                    return sub;
+                // Match any folder that holds containers, not just one named "Paks" - the Xbox
+                // layout (D:\XboxGames\...\Content\Paks) and others still resolve.
+                if (HasContainers(sub)) return sub;
                 var hit = SearchForPaks(sub, depth + 1);
                 if (hit is not null) return hit;
             }
