@@ -21,7 +21,8 @@ internal sealed class PreviewForm : ThemedForm
     public sealed record AnimMeshChoice(string Label, string? MeshPath);
 
     private PreviewForm(PreviewItem item, string? folder, string? note,
-        IReadOnlyList<AnimMeshChoice>? animChoices, Func<string?, Task<PreviewItem?>>? rebuild)
+        IReadOnlyList<AnimMeshChoice>? animChoices, Func<string?, Task<PreviewItem?>>? rebuild,
+        string dropdownLabel)
     {
         SuspendLayout();
         Text = "Preview, " + item.Name;
@@ -94,14 +95,14 @@ internal sealed class PreviewForm : ThemedForm
                     var next = await rebuild(choice.MeshPath);
                     if (!IsDisposed && next is not null) _pane.Show(next);
                     else if (!IsDisposed)
-                        MessageBox.Show(this, "Couldn't render on " + choice.Label +
-                            ". It may use an incompatible skeleton, or the exporter is busy. See the main window's Activity log.",
+                        MessageBox.Show(this, "Couldn't render " + choice.Label +
+                            ". It may be incompatible, or the exporter is busy. See the main window's Activity log.",
                             "Preview", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex) { AppLog.Warn("anim preview rebuild failed: " + ex.Message); }
                 finally { if (!IsDisposed) { combo.Enabled = true; Text = prevText; _busy.Visible = false; } _rebuilding = false; }
             };
-            buttons.Controls.Add(new MutedLabel("View as:") { Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 6, 0) });
+            buttons.Controls.Add(new MutedLabel(dropdownLabel) { Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 6, 0) });
             buttons.Controls.Add(combo);
         }
         var show = new FlatButton("Show in folder");
@@ -129,7 +130,8 @@ internal sealed class PreviewForm : ThemedForm
     /// <paramref name="animChoices"/>/<paramref name="rebuild"/> are given, a "View as:" dropdown
     /// lets the user play an animation on a bare skeleton or on a chosen character mesh.</summary>
     public static void Open(IWin32Window owner, PreviewItem item, string? folder = null, string? note = null,
-        IReadOnlyList<AnimMeshChoice>? animChoices = null, Func<string?, Task<PreviewItem?>>? rebuild = null)
+        IReadOnlyList<AnimMeshChoice>? animChoices = null, Func<string?, Task<PreviewItem?>>? rebuild = null,
+        string dropdownLabel = "View as:")
     {
         if (!WebPreviewHost.RuntimeAvailable && item.Kind == PreviewKind.Image)
         {
@@ -138,7 +140,7 @@ internal sealed class PreviewForm : ThemedForm
             legacy.Show(owner);
             return;
         }
-        var f = new PreviewForm(item, folder, note, animChoices, rebuild);
+        var f = new PreviewForm(item, folder, note, animChoices, rebuild, dropdownLabel);
         f.FormClosed += (_, _) => f.Dispose();
         f.Show(owner);
     }
