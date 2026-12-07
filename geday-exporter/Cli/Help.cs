@@ -10,7 +10,7 @@ internal static class Help
             Usage: geday-exporter --game <Paks folder> [--out <folder>] [options] [categories]
 
             Input / output:
-              -g, --game <path>       Folder with the pakchunk*-Windows.utoc containers (required)
+              -g, --game <path>       Folder with the pakchunk*.utoc containers (required)
               -o, --out <path>        Output folder (default: ./export). export.log is written here.
               --mappings <path>       Mappings .usmap or .jmap (default: auto-detect; see GEDAY_MAPPINGS)
               -m, --mod <path>        Extra folder of .pak/.utoc/.ucas to mount on top (repeatable)
