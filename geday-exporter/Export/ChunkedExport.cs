@@ -67,9 +67,11 @@ internal static class ChunkedExport
     public static async Task RunTexturesAndMeshesAsync(
         DefaultFileProvider provider, List<GameFile> tmFiles, List<string> categories,
         int parallelism, bool gpExplicit, int gp, string outDir, ExportOptions options,
+        ExportOptions animOptions, bool animPreview, string? animMesh, bool animHighQuality,
         Progress<ExportProgress> progress, List<string> skipped, List<ExportResult> results,
         CancellationTokenSource cts)
     {
+        bool wantAnims = categories.Contains("animations");
         // The OOM fix: load + classify + write in bounded chunks (mirrors
         // images-only mode). Peak RSS stays at ~chunk object graphs instead
         // of every queued UObject alive until one big write phase.
@@ -122,10 +124,11 @@ internal static class ChunkedExport
             prefetchSlots = gps;
         using var prefSem = new SemaphoreSlim(prefetchSlots);
 
-        async Task<List<UObject>> LoadChunkAsync(int start, SemaphoreSlim sem)
+        async Task<(List<UObject> TexMesh, List<UObject> Anims)> LoadChunkAsync(int start, SemaphoreSlim sem)
         {
             var batch = tmFiles.GetRange(start, Math.Min(tmChunk, tmFiles.Count - start));
             var matched = new List<UObject>();
+            var anims = new List<UObject>();
             var matchedLock = new object();
             try
             {
@@ -175,10 +178,13 @@ internal static class ChunkedExport
                         (!isPlainObject && (cn.Contains("Texture") || cn.Contains("Material")));
                     bool meshLike = obj is UStaticMesh || obj is USkeletalMesh ||
                         (!isPlainObject && (cn.Contains("StaticMesh") || cn.Contains("SkeletalMesh")));
+                    bool animLike = wantAnims && obj is UAnimSequence;
 
                     if ((categories.Contains("textures") && textureLike) ||
                         (categories.Contains("meshes") && meshLike))
                         lock (matchedLock) matched.Add(obj);
+                    else if (animLike)
+                        lock (matchedLock) anims.Add(obj);
                     else Interlocked.Decrement(ref totalBase);
                 }
 
@@ -186,19 +192,19 @@ internal static class ChunkedExport
                 }));
             }
             catch (OperationCanceledException) { /* Stop, return whatever loaded */ }
-            return matched;
+            return (matched, anims);
         }
 
-        Task<List<UObject>>? inflight = null;
+        Task<(List<UObject> TexMesh, List<UObject> Anims)>? inflight = null;
         for (int ci = 0; ci < tmFiles.Count; ci += tmChunk)
         {
             if (cts.Token.IsCancellationRequested) break;
-            var matched = inflight is not null ? await inflight : await LoadChunkAsync(ci, loadSem);
+            var loaded = inflight is not null ? await inflight : await LoadChunkAsync(ci, loadSem);
             inflight = prefetchOn && ci + tmChunk < tmFiles.Count
                 ? LoadChunkAsync(ci + tmChunk, prefSem)
                 : null;
             var chunkSession = new ExportSession { MaxDegreeOfParallelism = parallelism };
-            foreach (var o in matched) chunkSession.Add(o);
+            foreach (var o in loaded.TexMesh) chunkSession.Add(o);
 
             int baseAtStart = doneBase;
             var chunkProgress = new Progress<ExportProgress>(p =>
@@ -207,6 +213,43 @@ internal static class ChunkedExport
             var chunkResults = await chunkSession.RunAsync(outDir, options, chunkProgress, cts.Token);
             results.AddRange(chunkResults);
             doneBase += chunkResults.Count;
+
+            // Animations: either an animated-skeleton .glb for the viewer (--anim-preview),
+            // or the extraction format (.ueanim / .psa) in a second session.
+            if (loaded.Anims.Count > 0)
+            {
+                if (animPreview)
+                {
+                    foreach (var a in loaded.Anims)
+                    {
+                        if (a is not UAnimSequence anim) continue;
+                        try
+                        {
+                            var glb = string.IsNullOrWhiteSpace(animMesh)
+                                ? AnimPreviewGltf.TryWrite(anim, outDir)
+                                : AnimPreviewGltf.TryWriteOnMesh(provider, anim, animMesh!, outDir, animHighQuality);
+                            results.Add(glb is not null
+                                ? new ExportResult(true, anim.GetPathName(), new[] { glb })
+                                : new ExportResult(false, anim.GetPathName()));
+                        }
+                        catch (Exception ex)
+                        {
+                            results.Add(new ExportResult(false, anim.GetPathName(), null, ex));
+                            Log.Warning(ex, "anim preview failed for {Name}", anim.Name);
+                        }
+                        doneBase++;
+                    }
+                }
+                else
+                {
+                    var animSession = new ExportSession { MaxDegreeOfParallelism = parallelism };
+                    foreach (var a in loaded.Anims) animSession.Add(a);
+                    var animResults = await animSession.RunAsync(outDir, animOptions, null, cts.Token);
+                    results.AddRange(animResults);
+                    doneBase += animResults.Count;
+                    animSession.Clear();
+                }
+            }
             // Drop the object graphs this chunk loaded before reading the next.
             // Mesh payloads land on the LOH, compact once before collecting so
             // fragmentation doesn't inflate RSS past what is actually live.

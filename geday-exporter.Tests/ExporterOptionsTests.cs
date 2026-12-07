@@ -65,14 +65,47 @@ public class ExporterOptionsTests
     [Fact]
     public void All_expands_to_every_category()
     {
-        Assert.Equal(new[] { "images", "textures", "meshes", "maps", "audio", "raw", "text" },
+        Assert.Equal(new[] { "images", "textures", "meshes", "animations", "maps", "audio", "raw", "text" },
             Parse("--game", "x", "--all").Categories);
     }
 
     [Fact]
     public void All_combined_with_another_category_still_means_everything()
     {
-        Assert.Equal(7, Parse("--game", "x", "--audio", "--all").Categories.Count);
+        Assert.Equal(8, Parse("--game", "x", "--audio", "--all").Categories.Count);
+    }
+
+    [Theory]
+    [InlineData("--animations")]
+    [InlineData("--anims")]
+    [InlineData("--animation")]
+    [InlineData("animations")]
+    public void Animations_category_is_recognized(string arg)
+    {
+        Assert.Contains("animations", Parse("--game", "x", arg).Categories);
+    }
+
+    [Fact]
+    public void Anim_format_defaults_to_ueformat()
+    {
+        Assert.Equal("ueformat", Parse("--game", "x", "--animations").AnimFormat);
+    }
+
+    [Theory]
+    [InlineData("actorx", "actorx")]
+    [InlineData("psa", "actorx")]
+    [InlineData("ueformat", "ueformat")]
+    [InlineData("ueanim", "ueformat")]
+    public void Anim_format_is_normalized(string given, string expected)
+    {
+        Assert.Equal(expected, Parse("--game", "x", "--anim-format", given).AnimFormat);
+    }
+
+    [Fact]
+    public void Bad_anim_format_is_a_usage_error()
+    {
+        var ex = Assert.Throws<UsageException>(() => Parse("--game", "x", "--anim-format", "fbx"));
+        Assert.Contains("--anim-format", ex.Message);
     }
 
     [Theory]

@@ -20,6 +20,7 @@ internal static class Help
               --textures              Textures and materials as PNG (+ material JSON)
               --images                Image textures only as PNG, fastest, no material probe
               --meshes                Static and skeletal meshes as glTF 2.0
+              --animations            Skeletal animations as .ueanim (needs CUE4Parse-Natives, see README)
               --audio                 Wwise audio as .wav via vgmstream (English unless --all-audio)
               --maps                  Level files as raw .umap
               --raw                   Every package as raw .uasset
@@ -35,6 +36,7 @@ internal static class Help
               --nanite <mode>         only (default): full-detail Nanite mesh, regular LOD0 if none
                                       off: regular LODs only (smaller, game fallback detail)
                                       first / last: both, Nanite as the main file or as _Nanite
+              --anim-format <fmt>     ueformat (default): .ueanim  |  actorx: .psa
               --no-audio-names        Skip AudioByEvent/AudioByMedia folders (named copies of the audio)
 
             Comparing builds:

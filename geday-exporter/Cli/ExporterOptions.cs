@@ -7,9 +7,9 @@ namespace GedayExporter.Cli;
 internal sealed class ExporterOptions
 {
     public static readonly IReadOnlyList<string> KnownCategories =
-        new[] { "maps", "audio", "textures", "images", "meshes", "raw", "text", "all" };
+        new[] { "maps", "audio", "textures", "images", "meshes", "animations", "raw", "text", "all" };
 
-    private static readonly string[] AllCategories = { "images", "textures", "meshes", "maps", "audio", "raw", "text" };
+    private static readonly string[] AllCategories = { "images", "textures", "meshes", "animations", "maps", "audio", "raw", "text" };
     private static readonly string[] DefaultCategories = { "maps", "audio" };
 
     // ---- inputs / outputs
@@ -34,6 +34,22 @@ internal sealed class ExporterOptions
     /// exports the high-detail Nanite mesh when one exists and falls back to
     /// the regular LODs when it doesn't.</summary>
     public string NaniteMode { get; private set; } = "only";
+
+    /// <summary>Format for exported animations: "ueformat" (.ueanim, the default) or
+    /// "actorx" (.psa). Both import into Blender with the matching add-on.</summary>
+    public string AnimFormat { get; private set; } = "ueformat";
+
+    /// <summary>--anim-preview: write animations as an animated-skeleton .glb (for the viewer)
+    /// instead of .ueanim. Used by the GUI's "preview larger" on an animation asset.</summary>
+    public bool AnimPreview { get; private set; }
+
+    /// <summary>--anim-mesh &lt;path&gt;: with --anim-preview, bake the animation onto this skeletal
+    /// mesh (by bone name) so the character itself animates, instead of a bare skeleton.</summary>
+    public string? AnimMesh { get; private set; }
+
+    /// <summary>--anim-quality fast|high: preview mesh detail. "fast" (default) uses a reduced LOD
+    /// and 512px textures for a small, quick glb; "high" uses LOD0 and 1024px textures.</summary>
+    public string AnimQuality { get; private set; } = "fast";
     public bool DryRun { get; private set; }
 
     // ---- alternative modes
@@ -156,6 +172,32 @@ internal sealed class ExporterOptions
                         _ => throw new UsageException($"--nanite must be 'only', 'first', 'last' or 'off' (got '{nan}')"),
                     };
                     break;
+                case "--anim-format":
+                case "--animation-format":
+                    var af = Value(ref i).Trim().ToLowerInvariant();
+                    o.AnimFormat = af switch
+                    {
+                        "ueformat" or "ueanim" => "ueformat",
+                        "actorx" or "psa" => "actorx",
+                        _ => throw new UsageException($"--anim-format must be 'ueformat' or 'actorx' (got '{af}')"),
+                    };
+                    break;
+                case "--anim-preview":
+                    o.AnimPreview = true;
+                    break;
+                case "--anim-mesh":
+                    o.AnimMesh = Value(ref i);
+                    o.AnimPreview = true; // implies preview
+                    break;
+                case "--anim-quality":
+                    var aq = Value(ref i).Trim().ToLowerInvariant();
+                    o.AnimQuality = aq switch
+                    {
+                        "fast" or "low" => "fast",
+                        "high" or "full" => "high",
+                        _ => throw new UsageException($"--anim-quality must be 'fast' or 'high' (got '{aq}')"),
+                    };
+                    break;
                 case "--dry-run":
                 case "dryrun":
                     o.DryRun = true;
@@ -222,12 +264,17 @@ internal sealed class ExporterOptions
                 case "--lang":
                     o.Languages.Add(Value(ref i).Trim());
                     break;
+                case "--anims":
+                case "--animation":
+                    o.Categories.Add("animations");
+                    break;
                 case "--text":
                 case "--maps":
                 case "--audio":
                 case "--textures":
                 case "--images":
                 case "--meshes":
+                case "--animations":
                 case "--raw":
                 case "--all":
                     o.Categories.Add(args[i].TrimStart('-').ToLowerInvariant());

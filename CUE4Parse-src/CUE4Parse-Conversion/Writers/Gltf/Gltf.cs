@@ -50,7 +50,8 @@ public class Gltf
         Model = sceneBuilder.ToGltf2();
     }
 
-    public Gltf(string name, MeshLodDto<SkinnedMeshVertex> lod, bool exportMorphTargets, ExportOptions? options = null)
+    public Gltf(string name, MeshLodDto<SkinnedMeshVertex> lod, bool exportMorphTargets, ExportOptions? options = null,
+        Action<NodeBuilder[], IReadOnlyList<MeshBoneDto>>? onArmatureBuilt = null)
     {
         (_embedTextures, _maxTextureSize) = TextureSettings(options);
         if (lod.Owner is not SkeletalMeshDto mesh)
@@ -59,6 +60,10 @@ public class Gltf
         var sceneBuilder = new SceneBuilder(name);
         var armatureRoot = new NodeBuilder($"{name}.ao_LOD{lod.SourceLodIndex}");
         var armature = CreateGltfSkeleton(mesh.Bones, armatureRoot);
+
+        // Hook for animation baking: the caller may attach keyframes to the armature nodes
+        // (matched to the mesh's bones) before the scene is finalized.
+        onArmatureBuilt?.Invoke(armature, mesh.Bones);
 
         var meshBuilder = new MeshBuilder<VERTEX, VertexColorXTextureX, VertexJoints4>($"LOD{lod.SourceLodIndex}");
         ExportMeshSections(meshBuilder, lod);

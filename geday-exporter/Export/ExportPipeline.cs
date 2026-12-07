@@ -7,6 +7,18 @@ internal static class ExportPipeline
     {
         var categories = o.Categories;
         var outDir = o.OutDir;
+
+        // E-Day animations are ACL-compressed, which only the native CUE4Parse-Natives
+        // library can decode. When it isn't next to the exporter, drop animations up front
+        // with one clear note instead of loading every package only to fail per-asset.
+        if (categories.Contains("animations") && !CUE4ParseNatives.IsFeatureAvailable("ACL"))
+        {
+            Log.Warning("Animations were requested but the CUE4Parse-Natives library (the ACL " +
+                        "decoder) isn't next to the exporter, so animations will be skipped. " +
+                        "See the README's animation note.");
+            categories.Remove("animations");
+        }
+
         var imagesOnly = o.ImagesOnly;
 
         // --changed-since: diff against the old snapshot first, then export only what's new.
@@ -87,6 +99,8 @@ internal static class ExportPipeline
         var cts = stop.Cts;
 
         var options = CreateExportOptions(o);
+        var animOptions = new ExportOptions(
+            meshFormat: o.AnimFormat == "actorx" ? EMeshFormat.ActorX : EMeshFormat.UEFormat);
         var results = new List<ExportResult>();
         if (imagesOnly)
         {
@@ -100,7 +114,8 @@ internal static class ExportPipeline
             if (q.SessionQueued > 0)
                 results.AddRange(await session.RunAsync(outDir, options, progress, cts.Token));
             await ChunkedExport.RunTexturesAndMeshesAsync(provider, tmFiles, categories, parallelism,
-                gpExplicit, gp, outDir, options, progress, skipped, results, cts);
+                gpExplicit, gp, outDir, options, animOptions, o.AnimPreview, o.AnimMesh,
+                o.AnimQuality == "high", progress, skipped, results, cts);
         }
         else
         {

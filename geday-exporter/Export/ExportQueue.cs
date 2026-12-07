@@ -173,7 +173,8 @@ internal sealed record ExportQueue(
                     }
                 }
 
-                if ((categories.Contains("textures") || categories.Contains("meshes")) && ext == ".uasset")
+                if ((categories.Contains("textures") || categories.Contains("meshes") ||
+                     categories.Contains("animations")) && ext == ".uasset")
                 {
                     if (file.Path.StartsWith("Engine/", StringComparison.OrdinalIgnoreCase))
                         continue;
