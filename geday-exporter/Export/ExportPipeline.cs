@@ -115,7 +115,7 @@ internal static class ExportPipeline
                 results.AddRange(await session.RunAsync(outDir, options, progress, cts.Token));
             await ChunkedExport.RunTexturesAndMeshesAsync(provider, tmFiles, categories, parallelism,
                 gpExplicit, gp, outDir, options, animOptions, o.AnimPreview, o.AnimMesh,
-                o.AnimQuality == "high", progress, skipped, results, cts);
+                o.AnimQuality == "high", o.GcMaterial, o.GcSkin, progress, skipped, results, cts);
         }
         else
         {
