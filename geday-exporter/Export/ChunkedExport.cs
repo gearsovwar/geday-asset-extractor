@@ -68,7 +68,7 @@ internal static class ChunkedExport
         DefaultFileProvider provider, List<GameFile> tmFiles, List<string> categories,
         int parallelism, bool gpExplicit, int gp, string outDir, ExportOptions options,
         ExportOptions animOptions, bool animPreview, string? animMesh, bool animHighQuality,
-        Progress<ExportProgress> progress, List<string> skipped, List<ExportResult> results,
+        string? gcMaterial, string? gcSkin, Progress<ExportProgress> progress, List<string> skipped, List<ExportResult> results,
         CancellationTokenSource cts)
     {
         bool wantAnims = categories.Contains("animations");
@@ -124,11 +124,12 @@ internal static class ChunkedExport
             prefetchSlots = gps;
         using var prefSem = new SemaphoreSlim(prefetchSlots);
 
-        async Task<(List<UObject> TexMesh, List<UObject> Anims)> LoadChunkAsync(int start, SemaphoreSlim sem)
+        async Task<(List<UObject> TexMesh, List<UObject> Anims, List<UObject> GeoColls)> LoadChunkAsync(int start, SemaphoreSlim sem)
         {
             var batch = tmFiles.GetRange(start, Math.Min(tmChunk, tmFiles.Count - start));
             var matched = new List<UObject>();
             var anims = new List<UObject>();
+            var geoColls = new List<UObject>();
             var matchedLock = new object();
             try
             {
@@ -179,10 +180,16 @@ internal static class ChunkedExport
                     bool meshLike = obj is UStaticMesh || obj is USkeletalMesh ||
                         (!isPlainObject && (cn.Contains("StaticMesh") || cn.Contains("SkeletalMesh")));
                     bool animLike = wantAnims && obj is UAnimSequence;
+                    // GeometryCollection (Chaos destruction) has no standard mesh; some weapons
+                    // ship only as this. Handled by our own glb writer, not the normal exporter.
+                    bool geoCollLike = obj is UGeometryCollection ||
+                        (!isPlainObject && cn.Contains("GeometryCollection"));
 
                     if ((categories.Contains("textures") && textureLike) ||
                         (categories.Contains("meshes") && meshLike))
                         lock (matchedLock) matched.Add(obj);
+                    else if (categories.Contains("meshes") && geoCollLike)
+                        lock (matchedLock) geoColls.Add(obj);
                     else if (animLike)
                         lock (matchedLock) anims.Add(obj);
                     else Interlocked.Decrement(ref totalBase);
@@ -192,10 +199,10 @@ internal static class ChunkedExport
                 }));
             }
             catch (OperationCanceledException) { /* Stop, return whatever loaded */ }
-            return (matched, anims);
+            return (matched, anims, geoColls);
         }
 
-        Task<(List<UObject> TexMesh, List<UObject> Anims)>? inflight = null;
+        Task<(List<UObject> TexMesh, List<UObject> Anims, List<UObject> GeoColls)>? inflight = null;
         for (int ci = 0; ci < tmFiles.Count; ci += tmChunk)
         {
             if (cts.Token.IsCancellationRequested) break;
@@ -249,6 +256,31 @@ internal static class ChunkedExport
                     doneBase += animResults.Count;
                     animSession.Clear();
                 }
+            }
+
+            // GeometryCollections: assemble their Chaos geometry into a .glb ourselves.
+            foreach (var g in loaded.GeoColls)
+            {
+                if (g is not UGeometryCollection gc) { doneBase++; continue; }
+                try
+                {
+                    var glb = GeometryCollectionGltf.TryWrite(provider, gc, outDir, gcMaterial, gcSkin,
+                        options.MeshTextureMaxSize);
+                    results.Add(glb is not null
+                        ? new ExportResult(true, gc.GetPathName(), new[] { glb })
+                        : new ExportResult(false, gc.GetPathName()));
+                    if (glb is not null)
+                    {
+                        var len = new FileInfo(glb).Length;
+                        Log.Information("Wrote {File} ({MB:F2} MB)", glb, len / (1024.0 * 1024));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    results.Add(new ExportResult(false, gc.GetPathName(), null, ex));
+                    Log.Warning(ex, "geometry collection export failed for {Name}", gc.Name);
+                }
+                doneBase++;
             }
             // Drop the object graphs this chunk loaded before reading the next.
             // Mesh payloads land on the LOH, compact once before collecting so
