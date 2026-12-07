@@ -31,6 +31,11 @@ internal sealed class GuiSettings
     /// <summary>Largest texture edge embedded in exported .glb meshes: 0 = full size,
     /// -1 = don't embed textures at all.</summary>
     public int MeshTextureSize { get; set; } = 2048;
+
+    /// <summary>Largest texture edge for weapon GeometryCollection skin previews: 1024/2048/4096,
+    /// or 0 = full size. Separate from MeshTextureSize because the general mesh-texture setting is
+    /// not applied on the browse/preview path, so weapon skins need their own sharpness control.</summary>
+    public int WeaponTextureSize { get; set; } = 2048;
     public bool NaniteMeshes { get; set; } = true;
     /// <summary>High-detail animation preview: bakes the full LOD0 mesh with 1024px textures
     /// (slower, larger) instead of the fast reduced-LOD / 512px version.</summary>
@@ -116,6 +121,8 @@ internal sealed class GuiSettings
         Categories ??= new List<string>();
         Parallelism = Math.Clamp(Parallelism, 0, 64);
         CacheLimitMb = Math.Clamp(CacheLimitMb, 0, 65536);
+        // Only the four offered sizes are valid (0 = full); anything else falls back to 2048.
+        if (WeaponTextureSize is not (0 or 1024 or 2048 or 4096)) WeaponTextureSize = 2048;
         if (!Enum.IsDefined(Theme)) Theme = ThemeChoice.Dark;
     }
 }
