@@ -13,7 +13,7 @@ namespace GedayExporter.Audio;
 /// events; those resolve per role (Default/Player/Squad/Enemy/Civilian) to plain
 /// AkAudioEvents, and each event lists its media in AkAudioEventData.MediaList. Walking that
 /// chain gives every media ID a (character, bucket, role) address, which this pass lays out as
-/// "AudioByCharacter/&lt;Character&gt;/&lt;Bucket&gt;/&lt;Role&gt;/…" (hard links of the decoded
+/// "AudioByCharacter/&lt;Character&gt;/&lt;Bucket&gt;/&lt;Role&gt;/" (hard links of the decoded
 /// audio, so the files are identical to AudioByMedia) plus audio_characters.csv.
 /// </summary>
 internal static partial class DialogCharacters
@@ -288,7 +288,7 @@ internal static partial class DialogCharacters
     }
 
     /// <summary>Resolves "PackagePath.N" to that package's exports (loading if needed).
-    /// "/Game/…" virtual paths are mapped onto the mounted project's Content/ root because
+    /// "/Game/..." virtual paths are mapped onto the mounted project's Content/ root because
     /// this CUE4Parse build's TryGetGameFile lookup is real-path-keyed. Returns
     /// (first-export-JSON, exports) so callers can walk the reference's tree.</summary>
     private static (string FirstJson, List<UObject> Exports)? LoadAt(DefaultFileProvider provider, string objectPath)
