@@ -1,4 +1,5 @@
 using System.Text;
+using Geday.Shared;
 using GedayGui.Controls;
 using GedayGui.Core;
 using GedayGui.Preview;
@@ -114,6 +115,20 @@ internal sealed class MainForm : ThemedForm
         _uiTimer.Tick += OnUiTick;
         _uiTimer.Start();
         Shown += (_, _) => RefreshInstallStatus(save: false);
+        Shown += (_, _) => WarnIfBundleIncomplete();
+    }
+
+    // One-time startup check for the files the exporter needs (Oodle you supply, the rest ship in
+    // the zip). Warn, don't block: the user can still use whatever does work.
+    private void WarnIfBundleIncomplete()
+    {
+        var missing = RuntimeCheck.Scan();
+        if (missing.Count == 0) return;
+
+        var blocks = missing.Select(m => $"- {m.File}\n    {m.Impact}\n    {m.Fix}");
+        MessageBox.Show(this,
+            "Some files the exporter needs are missing:\n\n" + string.Join("\n\n", blocks),
+            "Missing files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     // ------------------------------------------------------------------ layout
@@ -125,6 +140,11 @@ internal sealed class MainForm : ThemedForm
         builds.Click += (_, _) => OpenBuilds();
         _tips.SetToolTip(builds, "Snapshot the install, see what a patch changed, export only the new files (Ctrl+D)");
         header.AddAction(builds);
+        var skel = new FlatButton("Build skeleton index", ButtonKind.Ghost);
+        skel.Click += async (_, _) => await GuardAsync(RunSkeletonIndexAsync);
+        _tips.SetToolTip(skel, "Scan skeletal meshes + animations so the animation preview only offers " +
+            "characters that can play a clip. Re-run after a game update to pick up new characters.");
+        header.AddAction(skel);
         var browse = new FlatButton("Browse pak…", ButtonKind.Ghost);
         browse.Click += (_, _) => OpenBrowser();
         var settings = new FlatButton("Settings", ButtonKind.Ghost);
@@ -434,7 +454,7 @@ internal sealed class MainForm : ThemedForm
         else if (Paths.ResolvePaksDir(raw) is { } paks)
             _paksStatus.Set($"{Paths.CountContainers(paks)} containers in {paks}", StatusKind.Success);
         else
-            _paksStatus.Set("No pakchunk*-Windows.utoc found here, pick the game's install folder", StatusKind.Error);
+            _paksStatus.Set("No pakchunk*.utoc containers found here, pick the game's install folder", StatusKind.Error);
         if (save) SaveFields();
     }
 
@@ -522,7 +542,7 @@ internal sealed class MainForm : ThemedForm
     {
         if (_runner.IsRunning) { ShowStatus("A run is already active, stop it first.", StatusKind.Warning); return; }
         var paks = Paths.ResolvePaksDir(InstallDir);
-        if (paks is null) { ShowStatus("Pick your game install folder first (it must contain pakchunk*-Windows.utoc).", StatusKind.Error); return; }
+        if (paks is null) { ShowStatus("Pick your game install folder first (it must contain pakchunk*.utoc containers).", StatusKind.Error); return; }
         if (!File.Exists(MappingsPath)) { ShowStatus("Select a mappings file (.usmap or .jmap) first.", StatusKind.Error); return; }
 
         SaveFields();
@@ -642,6 +662,49 @@ internal sealed class MainForm : ThemedForm
 
         if (_settings.OpenAfterExport && !r.Cancelled && r.ExitCode == 0)
             Paths.OpenInExplorer(runOut);
+    }
+
+    // Scans every package to map skeletal meshes + animations to their skeletons, so the animation
+    // preview's "View as:" list offers only compatible characters. User-triggered because it's a
+    // full read of the paks; the progress bar and the note below set expectations.
+    private async Task RunSkeletonIndexAsync()
+    {
+        if (_runner.IsRunning) { ShowStatus("A run is already active, stop it first.", StatusKind.Warning); return; }
+        var paks = Paths.ResolvePaksDir(InstallDir);
+        if (paks is null) { ShowStatus("Pick your game install folder first.", StatusKind.Error); return; }
+
+        var answer = MessageBox.Show(this,
+            "This scans every package to find which characters, doors and props each animation can play on.\n\n" +
+            "It reads the whole pak set once and may take several minutes - longer on a slower computer. " +
+            "A progress bar shows how far along it is. You only need to run it again after a game update.\n\n" +
+            "Build the skeleton index now?",
+            "Build skeleton index", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+        if (answer != DialogResult.OK) return;
+
+        try { Directory.CreateDirectory(AppInfo.CacheDir); }
+        catch (Exception ex) { ShowStatus("Can't create the cache folder: " + ex.Message, StatusKind.Error); return; }
+
+        var args = new List<string> { "--game", paks, "--out", AppInfo.CacheDir, "--skeleton-index" };
+        if (File.Exists(MappingsPath)) { args.Add("--mappings"); args.Add(MappingsPath); }
+
+        _progress.SetProgress(0, 1);
+        ShowStatus("Building the skeleton index - this may take a while depending on computer performance.", StatusKind.Busy);
+        var r = await _runner.RunAsync(args);
+        if (!r.Started) { ShowStatus(r.StartError!, StatusKind.Error); return; }
+
+        if (r.Cancelled)
+            ShowStatus("Skeleton index scan stopped. The animation preview will use its basic list until you rebuild it.", StatusKind.Warning);
+        else if (r.ExitCode == 0)
+        {
+            _progress.SetProgress(1, 1);
+            var idx = SkeletonIndexFile.Load(SkeletonIndexFile.PathIn(AppInfo.CacheDir));
+            int meshes = idx?.Assets.Count(a => a.Kind == "mesh") ?? 0;
+            int anims = idx?.Assets.Count(a => a.Kind == "anim") ?? 0;
+            ShowStatus($"Skeleton index built: {meshes:N0} meshes, {anims:N0} animations. " +
+                "The animation preview now offers only compatible characters.", StatusKind.Success);
+        }
+        else
+            ShowStatus($"Skeleton index finished with errors (exit code {r.ExitCode}). See the Activity log.", StatusKind.Error);
     }
 
     // ------------------------------------------------------------------ status / busy
