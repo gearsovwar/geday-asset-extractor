@@ -11,6 +11,7 @@ internal sealed class MainForm : ThemedForm
     // Category chip -> exporter flag. Order = display order.
     private readonly ChipToggle _chkTextures = new("Textures");
     private readonly ChipToggle _chkMeshes = new("Meshes");
+    private readonly ChipToggle _chkAnimations = new("Animations");
     private readonly ChipToggle _chkAudio = new("Audio");
     private readonly ChipToggle _chkMaps = new("Maps");
     private readonly ChipToggle _chkText = new("Text");
@@ -234,6 +235,7 @@ internal sealed class MainForm : ThemedForm
 
         _tips.SetToolTip(_chkTextures, "Textures and materials → PNG (materials also get a JSON description)");
         _tips.SetToolTip(_chkMeshes, "Static and skeletal meshes → glTF 2.0 (.glb)");
+        _tips.SetToolTip(_chkAnimations, "Skeletal animations → .ueanim (needs CUE4Parse-Natives next to the exe; see the README)");
         _tips.SetToolTip(_chkAudio, "Wwise audio → .wav via vgmstream (English by default)");
         _tips.SetToolTip(_chkMaps, "Level files → raw .umap copies");
         _tips.SetToolTip(_chkText, "In-game text (item, weapon, map, achievement names) → one CSV per language");
@@ -242,7 +244,7 @@ internal sealed class MainForm : ThemedForm
 
         // "Images only" is exclusive: combining --images with --textures silently re-adds
         // every material JSON the user asked to skip.
-        MakeExclusive(_chkImages, _chkTextures, _chkMeshes, _chkAudio, _chkMaps, _chkRaw);
+        MakeExclusive(_chkImages, _chkTextures, _chkMeshes, _chkAnimations, _chkAudio, _chkMaps, _chkRaw);
 
         var pick = new FlatButton("Pick…");
         pick.Click += async (_, _) => await GuardAsync(PickFilterFolderAsync);
@@ -363,9 +365,9 @@ internal sealed class MainForm : ThemedForm
         return _split;
     }
 
-    private ChipToggle[] AllChips() => new[] { _chkTextures, _chkMeshes, _chkAudio, _chkMaps, _chkText, _chkRaw, _chkImages };
+    private ChipToggle[] AllChips() => new[] { _chkTextures, _chkMeshes, _chkAnimations, _chkAudio, _chkMaps, _chkText, _chkRaw, _chkImages };
 
-    private static readonly string[] ChipFlags = { "textures", "meshes", "audio", "maps", "text", "raw", "images" };
+    private static readonly string[] ChipFlags = { "textures", "meshes", "animations", "audio", "maps", "text", "raw", "images" };
 
     private static void MakeExclusive(CheckBox leader, params CheckBox[] followers)
     {
